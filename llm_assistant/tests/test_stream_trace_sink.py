@@ -14,6 +14,7 @@ re-test the retry logic itself (that's ``test_llm_retry.py``); only assert
 the trace calls.
 """
 
+import unittest
 from unittest.mock import patch
 
 from odoo.tests import TransactionCase, tagged
@@ -28,6 +29,10 @@ class TestStreamTraceSink(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
+        # Every test reads the trace rows written by the koenig_ai_core override
+        # (koenig.ai.llm.trace); koenig_ai_core is not a dependency of this module.
+        if "koenig.ai.llm.trace" not in cls.env:
+            raise unittest.SkipTest("requires koenig_ai_core (koenig.ai.llm.trace)")
         cls.provider = (
             cls.env["llm.provider"]
             .sudo()

@@ -6,6 +6,7 @@ swallowing the error — consumers pop the stash to distinguish "no matches"
 from "retrieval degraded".
 """
 
+import unittest
 from unittest import mock
 
 from odoo.tests import TransactionCase, tagged
@@ -16,6 +17,10 @@ class TestEmbeddingSearchStash(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
+        # The fixture store uses the pgvector service, implemented by llm_pgvector
+        # (not a dependency of llm_knowledge; the base dispatch raises NotImplementedError).
+        if "llm.knowledge.chunk.embedding" not in cls.env:
+            raise unittest.SkipTest("requires llm_pgvector (pgvector store service)")
         cls.Chunk = cls.env["llm.knowledge.chunk"]
         cls.provider = cls.env["llm.provider"].create(
             {

@@ -70,6 +70,10 @@ class TestKnowledgeAclHardening(TransactionCase):
 
     def test_embedding_table_is_manager_only(self):
         """The pgvector embedding table (raw vectors) must not be user-readable."""
+        if "llm.knowledge.chunk.embedding" not in self.env:
+            self.skipTest(
+                "requires llm_pgvector (defines llm.knowledge.chunk.embedding)"
+            )
         embedding = self.env["llm.knowledge.chunk.embedding"].with_user(self.staff)
         with self.assertRaises(AccessError):
             embedding.search([], limit=1).read()

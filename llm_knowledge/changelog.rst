@@ -1,3 +1,11 @@
+18.0.1.5.1 (2026-10-08)
+------------------------
+
+* [FIX] **Tests without llm_pgvector** — ``TestEmbeddingSearchStash`` (pgvector
+  store fixture) and ``test_embedding_table_is_manager_only``
+  (``llm.knowledge.chunk.embedding``) need llm_pgvector, which is not a
+  dependency: they now skip without it. Test-only.
+
 18.0.1.5.0 (2026-08-31)
 ------------------------
 

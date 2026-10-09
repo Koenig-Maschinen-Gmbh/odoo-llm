@@ -1,3 +1,12 @@
+18.0.1.26.1 (2026-10-08)
+~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+* [FIX] **Tests without koenig_ai_core** — ``TestStreamTraceSink`` reads the
+  ``koenig.ai.llm.trace`` rows of the koenig_ai_core override, which is not a
+  dependency: the class now skips without that model, and
+  ``test_retry_loop_integration`` asserts the trace rows only where it exists
+  (the retry behavior itself is asserted everywhere). Test-only.
+
 18.0.1.26.0 (2026-07-26)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 

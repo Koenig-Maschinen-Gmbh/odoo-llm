@@ -239,6 +239,10 @@ class TestStreamDurationCap(TransactionCase):
             exc, TransientLLMError, "propagates after retries exhausted"
         )
         self.assertEqual(len(calls), 3, "max_retries attempts, each killed by the cap")
+        if "koenig.ai.llm.trace" not in self.env:
+            # The per-attempt trace rows come from koenig_ai_core (not a dependency
+            # of this module); the retry behavior above is asserted everywhere.
+            return
         traces = (
             self.env["koenig.ai.llm.trace"]
             .sudo()
