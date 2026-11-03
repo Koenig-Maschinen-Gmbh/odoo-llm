@@ -75,7 +75,7 @@ Navigate to **LLM → Configuration → Providers**:
 
 **Option B - From Any Record:**
 
-- Open any record (Sale Order, Contact, etc.)
+- Open any record (Sales Order, Contact, etc.)
 - Click the **AI** button in the chatter
 - Chat with AI in context of that record
 
@@ -144,7 +144,7 @@ def llm_thread_generate(self, thread_id, message=None, **kwargs):
 Link any conversation to an Odoo record for context:
 
 ```python
-# Create thread linked to a sale order
+# Create thread linked to a sales order
 thread = env['llm.thread'].create({
     'name': 'Sales Discussion',
     'provider_id': provider.id,

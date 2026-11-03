@@ -372,7 +372,7 @@ class SaleOrder(models.Model):
     _inherit = 'sale.order'
 
     def create_ai_assistant_thread(self):
-        """Create AI assistant thread for this sale order"""
+        """Create AI assistant thread for this sales order"""
         thread = self.env['llm.thread'].create({
             'name': f'Sales Discussion - {self.name}',
             'model': self._name,
