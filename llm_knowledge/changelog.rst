@@ -1,3 +1,12 @@
+18.0.1.5.3 (2026-11-05)
+-----------------------
+
+* [ADD] **German translation** (König, ``i18n/de.po`` with 271 entries, +
+  ``llm_knowledge.pot``): collections, resources, chunks, wizards and their
+  messages are German for German users. AI pre-translation, reviewed by hand
+  (terms: Sammlung, Ressource, Chunk, Einbetten). Test
+  ``test_german_translation``.
+
 18.0.1.5.2 (2026-11-05)
 -----------------------
 

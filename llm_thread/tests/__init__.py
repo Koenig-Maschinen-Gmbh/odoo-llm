@@ -9,3 +9,4 @@ from . import test_message_compute_author
 from . import test_maybe_generate_name
 from . import test_notify_thread_bus
 from . import test_js
+from . import test_german_translation

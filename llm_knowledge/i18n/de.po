@@ -1,0 +1,1683 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* llm_knowledge
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 18.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-05 08:38+0000\n"
+"PO-Revision-Date: 2026-11-05 08:38+0000\n"
+"Last-Translator: Automatically generated\n"
+"Language-Team: none\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_knowledge_collection.py:0
+msgid " for the specified resource IDs"
+msgstr " für die angegebenen Ressourcen-IDs"
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_resource.py:0
+msgid "%(count)s resources have been unlocked"
+msgstr "%(count)s Ressourcen wurden freigegeben"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_upload_resource_wizard_form
+msgid "<code>{collection}</code> - Name of the collection"
+msgstr "<code>{collection}</code> - Name der Sammlung"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_upload_resource_wizard_form
+msgid "<code>{filename}</code> - Name of the file or URL"
+msgstr "<code>{filename}</code> - Name der Datei oder URL"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_create_rag_resource_wizard_form
+msgid "<code>{id}</code> - Record ID"
+msgstr "<code>{id}</code> - Datensatz-ID"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_upload_resource_wizard_form
+msgid "<code>{index}</code> - Resource index"
+msgstr "<code>{index}</code> - Ressourcen-Index"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_create_rag_resource_wizard_form
+msgid "<code>{model_name}</code> - Model description (e.g., \"Product Template\")"
+msgstr "<code>{model_name}</code> - Modellbeschreibung (z. B. \"Produktvorlage\")"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_create_rag_resource_wizard_form
+msgid "<code>{record_name}</code> - Name of the record"
+msgstr "<code>{record_name}</code> - Name des Datensatzes"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_create_rag_resource_wizard_form
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_upload_resource_wizard_form
+msgid "<i class=\"fa fa-check-circle\" title=\"Success\" aria-label=\"Success\"/>"
+msgstr "<i class=\"fa fa-check-circle\" title=\"Success\" aria-label=\"Success\"/>"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_resource_kanban
+msgid "<i class=\"fa fa-ellipsis-v\" title=\"Menu\" aria-label=\"Menu\"/>"
+msgstr "<i class=\"fa fa-ellipsis-v\" title=\"Menu\" aria-label=\"Menu\"/>"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_resource_kanban
+msgid "<i class=\"fa fa-puzzle-piece\" title=\"Chunks\"/>"
+msgstr "<i class=\"fa fa-puzzle-piece\" title=\"Chunks\"/>"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_create_rag_resource_wizard_form
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_upload_resource_wizard_form
+msgid "<strong>Available placeholders for resource name:</strong>"
+msgstr "<strong>Verfügbare Platzhalter für Ressourcenname:</strong>"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_knowledge_collection_kanban
+msgid "<strong>Chunks:</strong>"
+msgstr "<strong>Chunks:</strong>"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_knowledge_collection_form
+msgid ""
+"<strong>Domain filters are used to automatically create RAG "
+"resources</strong>"
+msgstr ""
+"<strong>Domain-Filter werden verwendet, um automatisch RAG-Ressourcen zu "
+"erstellen</strong>"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_knowledge_collection_kanban
+msgid "<strong>Model:</strong>"
+msgstr "<strong>Modell:</strong>"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_knowledge_collection_kanban
+msgid "<strong>Resources:</strong>"
+msgstr "<strong>Ressourcen:</strong>"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_upload_resource_wizard_form
+msgid "<strong>Upload resources for RAG processing</strong>"
+msgstr "<strong>Ressourcen für die RAG-Verarbeitung hochladen</strong>"
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_knowledge_chunk.py:0
+msgid ""
+"A pre-computed 'query_vector' can only be used when a specific "
+"'collection_id' is also provided. Searching across multiple collections "
+"requires a 'vector_search_term' for model-specific embedding generation."
+msgstr ""
+"Ein vorab berechneter 'query_vector' kann nur verwendet werden, wenn "
+"ebenfalls ein bestimmter 'collection_id' angegeben wird. Die Suche über "
+"mehrere Sammlungen hinweg erfordert einen 'vector_search_term' zur modell-"
+"spezifischen Erzeugung von Embeddings."
+
+#. module: llm_knowledge
+#: model:ir.model.constraint,message:llm_knowledge.constraint_llm_resource_unique_resource_reference
+msgid ""
+"A resource already exists for this record. Please use the existing resource."
+msgstr ""
+"Für diesen Datensatz existiert bereits eine Ressource. Bitte verwenden Sie "
+"die vorhandene Ressource."
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_collection__message_needaction
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_resource__message_needaction
+msgid "Action Needed"
+msgstr "Aktion notwendig"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_collection__active
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_domain__active
+msgid "Active"
+msgstr "Aktiv"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_collection__activity_ids
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_resource__activity_ids
+msgid "Activities"
+msgstr "Aktivitäten"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_collection__activity_exception_decoration
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_resource__activity_exception_decoration
+msgid "Activity Exception Decoration"
+msgstr "Aktivitätsausnahme-Dekoration"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_collection__activity_state
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_resource__activity_state
+msgid "Activity State"
+msgstr "Status der Aktivität"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_collection__activity_type_icon
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_resource__activity_type_icon
+msgid "Activity Type Icon"
+msgstr "Symbol des Aktivitätstyps"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_knowledge_collection_form
+msgid ""
+"Add domain filters for different models to select records that will be "
+"converted to RAG resources. Click 'Sync Resources' to process these filters."
+msgstr ""
+"Fügen Sie Domain-Filter für verschiedene Modelle hinzu, um Datensätze "
+"auszuwählen, die in RAG-Ressourcen umgewandelt werden. Klicken Sie auf "
+"'Ressourcen synchronisieren', um diese Filter zu verarbeiten."
+
+#. module: llm_knowledge
+#: model:ir.model.fields,help:llm_knowledge.field_llm_knowledge_chunk__metadata
+msgid "Additional metadata for this chunk"
+msgstr "Zusätzliche Metadaten für diesen Chunk"
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_knowledge_collection.py:0
+msgid "All chunks already have embeddings for the selected model"
+msgstr ""
+"Alle Chunks verfügen bereits über Einbettungen für das ausgewählte Modell"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_knowledge_collection_search
+msgid "Archived"
+msgstr "Archiviert"
+
+#. module: llm_knowledge
+#: model:ir.model,name:llm_knowledge.model_ir_attachment
+msgid "Attachment"
+msgstr "Anhang"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_collection__message_attachment_count
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_resource__message_attachment_count
+msgid "Attachment Count"
+msgstr "Anzahl Anhänge"
+
+#. module: llm_knowledge
+#: model:ir.model.fields.selection,name:llm_knowledge.selection__llm_resource__kanban_state__blocked
+msgid "Blocked"
+msgstr "Blockiert"
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_resource_http.py:0
+msgid ""
+"Can not store binary data in field %s for model %s from URL: %s (original: "
+"%s)"
+msgstr ""
+"Binärdaten können nicht im Feld %s des Modells %s von der URL %s gespeichert"
+" werden (Original: %s)"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_resource_form
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_resource_kanban
+msgid "Chunk"
+msgstr "Chunk"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_collection__chunk_count
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_resource__chunk_count
+msgid "Chunk Count"
+msgstr "Anzahl Chunks"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_knowledge_chunk_detail_form
+msgid "Chunk Detail"
+msgstr "Chunk-Details"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_resource__target_chunk_overlap
+msgid "Chunk Overlap"
+msgstr "Chunk-Überlappung"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,help:llm_knowledge.field_llm_knowledge_chunk__content
+msgid "Chunk text content"
+msgstr "Textinhalt des Chunks"
+
+#. module: llm_knowledge
+#: model:ir.model.fields.selection,name:llm_knowledge.selection__llm_resource__state__chunked
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_resource_search
+msgid "Chunked"
+msgstr "In Chunks aufgeteilt"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_resource__chunker
+msgid "Chunker"
+msgstr "Chunker"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_resource__chunk_ids
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_knowledge_collection_form
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_resource_form
+msgid "Chunks"
+msgstr "Chunks"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_collection__chunk_ids
+msgid "Chunks (from Resources)"
+msgstr "Chunks (aus Ressourcen)"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,help:llm_knowledge.field_llm_knowledge_collection__chunk_ids
+msgid "Chunks belonging to the resources included in this collection."
+msgstr "Chunks, die zu den Ressourcen dieser Sammlung gehören."
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_create_rag_resource_wizard_form
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_upload_resource_wizard_form
+msgid "Close"
+msgstr "Schließen"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_domain__collection_id
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_upload_resource_wizard__collection_id
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_resource_search
+msgid "Collection"
+msgstr "Sammlung"
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_knowledge_collection.py:0
+msgid "Collection Chunks"
+msgstr "Chunks der Sammlung"
+
+#. module: llm_knowledge
+#: model:ir.model,name:llm_knowledge.model_llm_knowledge_domain
+msgid "Collection Domain Filter"
+msgstr "Sammlungs-Domain-Filter"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_collection__metadata
+msgid "Collection Metadata"
+msgstr "Sammlungs-Metadaten"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_knowledge_collection_form
+msgid "Collection Name"
+msgstr "Name der Sammlung"
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_knowledge_collection.py:0
+msgid "Collection Resources"
+msgstr "Sammlungsressourcen"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_knowledge_collection_form
+msgid "Collection description..."
+msgstr "Beschreibung der Sammlung…"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,help:llm_knowledge.field_llm_upload_resource_wizard__collection_id
+msgid "Collection to which resources will be added"
+msgstr "Sammlung, zu der Ressourcen hinzugefügt werden"
+
+#. module: llm_knowledge
+#: model:ir.actions.act_window,name:llm_knowledge.action_llm_knowledge_collection
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_chunk__collection_ids
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_resource__collection_ids
+#: model:ir.ui.menu,name:llm_knowledge.menu_llm_knowledge_collection
+msgid "Collections"
+msgstr "Sammlungen"
+
+#. module: llm_knowledge
+#: model_terms:ir.actions.act_window,help:llm_knowledge.action_llm_knowledge_collection
+msgid ""
+"Collections group resources that share the same embedding model for RAG "
+"processing."
+msgstr ""
+"Sammlungen gruppieren Ressourcen, die dasselbe Einbettungsmodell für die "
+"RAG-Verarbeitung verwenden."
+
+#. module: llm_knowledge
+#: model:ir.model.fields.selection,name:llm_knowledge.selection__llm_create_rag_resource_wizard__state__confirm
+#: model:ir.model.fields.selection,name:llm_knowledge.selection__llm_upload_resource_wizard__state__confirm
+msgid "Confirm"
+msgstr "Bestätigen"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_chunk__content
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_resource__content
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_knowledge_chunk_detail_form
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_resource_form
+msgid "Content"
+msgstr "Inhalt"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_knowledge_chunk_search
+msgid "Cosine Similarity(<=>)"
+msgstr "Kosinus-Ähnlichkeit(<=>)"
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/wizards/upload_resource_wizard.py:0
+msgid "Could not find ir.attachment model"
+msgstr "Modell ir.attachment konnte nicht gefunden werden"
+
+#. module: llm_knowledge
+#: model:ir.actions.server,name:llm_knowledge.action_create_rag_resource_knowledge
+msgid "Create RAG Resource"
+msgstr "RAG-Ressource erstellen"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_create_rag_resource_wizard_form
+msgid "Create RAG Resources"
+msgstr "RAG-Ressourcen erstellen"
+
+#. module: llm_knowledge
+#: model:ir.model,name:llm_knowledge.model_llm_create_rag_resource_wizard
+msgid "Create RAG Resources Wizard"
+msgstr "Assistent zum Erstellen von RAG-Ressourcen"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_create_rag_resource_wizard_form
+msgid "Create Resources"
+msgstr "Ressourcen erstellen"
+
+#. module: llm_knowledge
+#: model_terms:ir.actions.act_window,help:llm_knowledge.action_llm_knowledge_collection
+msgid "Create your first RAG collection"
+msgstr "Erstellen Sie Ihre erste RAG-Sammlung"
+
+#. module: llm_knowledge
+#: model_terms:ir.actions.act_window,help:llm_knowledge.action_llm_resource
+msgid "Create your first resource"
+msgstr "Erstellen Sie Ihre erste Ressource"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_create_rag_resource_wizard__created_count
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_upload_resource_wizard__created_count
+msgid "Created"
+msgstr "Erstellt"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_create_rag_resource_wizard__created_resource_ids
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_upload_resource_wizard__created_resource_ids
+msgid "Created Resources"
+msgstr "Erstellte Ressourcen"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_create_rag_resource_wizard__create_uid
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_chunk__create_uid
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_collection__create_uid
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_domain__create_uid
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_resource__create_uid
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_upload_resource_wizard__create_uid
+msgid "Created by"
+msgstr "Erstellt von"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_create_rag_resource_wizard__create_date
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_chunk__create_date
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_collection__create_date
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_domain__create_date
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_resource__create_date
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_upload_resource_wizard__create_date
+msgid "Created on"
+msgstr "Erstellt am"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,help:llm_knowledge.field_llm_resource__lock_date
+msgid "Date when the resource was locked for processing"
+msgstr "Datum, an dem die Ressource für die Verarbeitung gesperrt wurde"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_collection__default_chunk_overlap
+msgid "Default Chunk Overlap"
+msgstr "Standard-Chunk-Überlappung"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_collection__default_chunk_size
+msgid "Default Chunk Size"
+msgstr "Standard-Chunk-Größe"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_collection__default_chunker
+msgid "Default Chunker"
+msgstr "Standard-Chunker"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_collection__default_parser
+msgid "Default Parser"
+msgstr "Standard-Parser"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,help:llm_knowledge.field_llm_knowledge_collection__default_chunker
+msgid "Default chunker to use for resources in this collection"
+msgstr ""
+"Standard-Chunker, der für Ressourcen in dieser Sammlung verwendet wird"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,help:llm_knowledge.field_llm_knowledge_collection__default_chunk_overlap
+msgid ""
+"Default number of tokens to overlap between chunks for resources in this "
+"collection"
+msgstr ""
+"Standardanzahl von Tokens, die zwischen Chunks für Ressourcen in dieser "
+"Sammlung überlappen"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,help:llm_knowledge.field_llm_knowledge_collection__default_parser
+msgid "Default parser to use for resources in this collection"
+msgstr "Standard-Parser für Ressourcen in dieser Sammlung"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,help:llm_knowledge.field_llm_knowledge_collection__default_chunk_size
+msgid ""
+"Default target size of chunks in tokens for resources in this collection"
+msgstr ""
+"Standardzielgröße der Chunks in Token für Ressourcen in dieser Sammlung"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_resource_kanban
+msgid "Delete"
+msgstr "Löschen"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_collection__description
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_knowledge_collection_form
+msgid "Description"
+msgstr "Beschreibung"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_collection__dimension
+msgid "Dimension"
+msgstr "Dimension"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,help:llm_knowledge.field_llm_knowledge_collection__dimension
+msgid "Dimension of vectors in this collection"
+msgstr "Dimension der Vektoren in dieser Sammlung"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_create_rag_resource_wizard__display_name
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_chunk__display_name
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_collection__display_name
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_domain__display_name
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_resource__display_name
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_upload_resource_wizard__display_name
+msgid "Display Name"
+msgstr "Anzeigename"
+
+#. module: llm_knowledge
+#: model:ir.model,name:llm_knowledge.model_llm_knowledge_chunk
+msgid "Document Chunk for RAG"
+msgstr "Dokument-Chunk für RAG"
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_resource.py:0
+msgid "Document embedding process completed successfully."
+msgstr ""
+"Der Vorgang zum Einbetten von Dokumenten wurde erfolgreich abgeschlossen."
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_resource.py:0
+msgid ""
+"Document embedding process did not complete properly, check logs on "
+"resources."
+msgstr ""
+"Der Vorgang zum Einbetten von Dokumenten wurde nicht ordnungsgemäß "
+"abgeschlossen, prüfen Sie die Protokolle der Ressourcen."
+
+#. module: llm_knowledge
+#: model:ir.actions.act_window,name:llm_knowledge.action_llm_knowledge_document
+#: model:ir.ui.menu,name:llm_knowledge.menu_llm_knowledge_document
+msgid "Documents"
+msgstr "Dokumente"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_domain__domain
+msgid "Domain"
+msgstr "Domain"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_collection__domain_ids
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_knowledge_collection_form
+msgid "Domain Filters"
+msgstr "Domain-Filter"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,help:llm_knowledge.field_llm_knowledge_domain__domain
+msgid "Domain filter to select records"
+msgstr "Domain-Filter zum Auswählen von Datensätzen"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,help:llm_knowledge.field_llm_knowledge_collection__domain_ids
+msgid "Domain filters to select records for RAG document creation"
+msgstr ""
+"Domain-Filter zur Auswahl der Datensätze für die Erstellung von RAG-"
+"Dokumenten"
+
+#. module: llm_knowledge
+#: model:ir.model.fields.selection,name:llm_knowledge.selection__llm_create_rag_resource_wizard__state__done
+#: model:ir.model.fields.selection,name:llm_knowledge.selection__llm_resource__kanban_state__done
+#: model:ir.model.fields.selection,name:llm_knowledge.selection__llm_upload_resource_wizard__state__done
+msgid "Done"
+msgstr "Erledigt"
+
+#. module: llm_knowledge
+#: model:ir.model.fields.selection,name:llm_knowledge.selection__llm_resource__state__draft
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_resource_search
+msgid "Draft"
+msgstr "Entwurf"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_resource_kanban
+msgid "Edit"
+msgstr "Bearbeiten"
+
+#. module: llm_knowledge
+#: model:ir.model,name:llm_knowledge.model_mail_thread
+msgid "Email Thread"
+msgstr "E-Mail-Thread"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_resource_form
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_resource_kanban
+msgid "Embed"
+msgstr "Einbetten"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_knowledge_collection_form
+msgid "Embed Resources"
+msgstr "Ressourcen einbetten"
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_resource.py:0
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_chunk__embedding
+msgid "Embedding"
+msgstr "Einbettung"
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_knowledge_collection.py:0
+msgid "Embedding Failed"
+msgstr "Einbettung fehlgeschlagen"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_collection__embedding_model_id
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_knowledge_collection_search
+msgid "Embedding Model"
+msgstr "Einbettungsmodell"
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_knowledge_collection.py:0
+msgid "Embedding model changed. Reset {count} resources for re-embedding."
+msgstr ""
+"Einbettungsmodell geändert. {count} Ressourcen für das erneute Einbetten "
+"zurückgesetzt."
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_upload_resource_wizard_form
+msgid ""
+"Enter one URL per line https://example.com/document1.pdf "
+"https://example.com/document2.html"
+msgstr ""
+"Geben Sie pro Zeile eine URL ein https://example.com/document1.pdf "
+"https://example.com/document2.html"
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_resource_chunker.py:0
+msgid "Error in batch chunking: %s"
+msgstr "Fehler beim Batch-Chunking: %s"
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_resource_retriever.py:0
+msgid "Error in batch retrieval: %s"
+msgstr "Fehler beim Batch-Abruf: %s"
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_knowledge_collection.py:0
+msgid "Error processing batch %d (chunks %d-%d, resources [%s]): %s"
+msgstr ""
+"Fehler bei der Verarbeitung von Batch %d (Chunks %d-%d, Ressourcen [%s]): %s"
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_knowledge_collection.py:0
+#: code:addons/llm_knowledge/tests/test_german_translation.py:0
+msgid "Error reindexing collection: %(error)s"
+msgstr "Fehler beim Neuindizieren der Sammlung: %(error)s"
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_knowledge_collection.py:0
+msgid "Error removing vectors for resource %s"
+msgstr "Fehler beim Entfernen von Vektoren für Ressource %s"
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_knowledge_collection.py:0
+msgid "Error removing vectors from collection %s"
+msgstr "Fehler beim Entfernen von Vektoren aus Sammlung %s"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_knowledge_chunk_search
+msgid "Euclidean Distance(<->)"
+msgstr "Euklidische Distanz(<->)"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_resource__external_url
+msgid "External URL"
+msgstr "Externe URL"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,help:llm_knowledge.field_llm_resource__external_url
+msgid "External URL from the related record if available"
+msgstr "Externe URL aus dem verknüpften Datensatz, falls verfügbar"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_upload_resource_wizard__external_urls
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_upload_resource_wizard_form
+msgid "External URLs"
+msgstr "Externe URLs"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,help:llm_knowledge.field_llm_upload_resource_wizard__external_urls
+msgid "External URLs to include, one per line"
+msgstr "Externe URLs zum Einbinden, jeweils eine pro Zeile"
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_knowledge_collection.py:0
+msgid "Failed to create collection in store for collection %s"
+msgstr "Fehler beim Erstellen der Sammlung im Store für Sammlung %s"
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_knowledge_collection.py:0
+msgid "Failed to embed resources. Check the logs for details."
+msgstr ""
+"Einbetten der Ressourcen fehlgeschlagen. Überprüfen Sie die Protokolle für "
+"Details."
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_knowledge_collection.py:0
+msgid "Failed to process this resource in batch %d: %s"
+msgstr "Diese Ressource konnte in Batch %d nicht verarbeitet werden: %s"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_upload_resource_wizard__file_ids
+msgid "Files"
+msgstr "Dateien"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_collection__message_follower_ids
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_resource__message_follower_ids
+msgid "Followers"
+msgstr "Follower"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_collection__message_partner_ids
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_resource__message_partner_ids
+msgid "Followers (Partners)"
+msgstr "Follower (Partner)"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,help:llm_knowledge.field_llm_knowledge_collection__activity_type_icon
+#: model:ir.model.fields,help:llm_knowledge.field_llm_resource__activity_type_icon
+msgid "Font awesome icon e.g. fa-tasks"
+msgstr "Font-Awesome-Icon z. B. fa-tasks"
+
+#. module: llm_knowledge
+#: model:ir.actions.server,name:llm_knowledge.action_mass_unlock_resources
+msgid "Force Unlock"
+msgstr "Entsperrung erzwingen"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_knowledge_collection_search
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_resource_search
+msgid "Group By"
+msgstr "Gruppieren nach"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_collection__has_message
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_resource__has_message
+msgid "Has Message"
+msgstr "Hat eine Nachricht"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_knowledge_chunk_search
+msgid "High Similarity (0.75)"
+msgstr "Hohe Ähnlichkeit (0.75)"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_create_rag_resource_wizard__id
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_chunk__id
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_collection__id
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_domain__id
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_resource__id
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_upload_resource_wizard__id
+msgid "ID"
+msgstr "ID"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_collection__activity_exception_icon
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_resource__activity_exception_icon
+msgid "Icon"
+msgstr "Symbol"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,help:llm_knowledge.field_llm_knowledge_collection__activity_exception_icon
+#: model:ir.model.fields,help:llm_knowledge.field_llm_resource__activity_exception_icon
+msgid "Icon to indicate an exception activity."
+msgstr "Icon, das eine Ausnahmeaktivität anzeigt."
+
+#. module: llm_knowledge
+#: model:ir.model.fields,help:llm_knowledge.field_llm_knowledge_collection__message_needaction
+#: model:ir.model.fields,help:llm_knowledge.field_llm_resource__message_needaction
+msgid "If checked, new messages require your attention."
+msgstr "Wenn aktiviert, erfordern neue Nachrichten Ihre Aufmerksamkeit."
+
+#. module: llm_knowledge
+#: model:ir.model.fields,help:llm_knowledge.field_llm_create_rag_resource_wizard__process_immediately
+#: model:ir.model.fields,help:llm_knowledge.field_llm_upload_resource_wizard__process_immediately
+msgid ""
+"If checked, resources will be immediately processed through the RAG pipeline"
+msgstr ""
+"Wenn aktiviert, werden Ressourcen sofort durch die RAG-Pipeline verarbeitet."
+
+#. module: llm_knowledge
+#: model:ir.model.fields,help:llm_knowledge.field_llm_knowledge_collection__message_has_error
+#: model:ir.model.fields,help:llm_knowledge.field_llm_resource__message_has_error
+msgid "If checked, some messages have a delivery error."
+msgstr "Wenn aktiviert, haben einige Nachrichten einen Zustellfehler."
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_knowledge_chunk_search
+msgid "Inner Product(<#>)"
+msgstr "Inneres Produkt(<#>)"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_collection__message_is_follower
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_resource__message_is_follower
+msgid "Is Follower"
+msgstr "Ist Follower"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_resource__kanban_state
+msgid "Kanban State"
+msgstr "Kanban-Status"
+
+#. module: llm_knowledge
+#: model:ir.ui.menu,name:llm_knowledge.menu_llm_knowledge_root
+msgid "Knowledge Base"
+msgstr "Wissensdatenbank"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_knowledge_chunk_form
+msgid "Knowledge Chunk"
+msgstr "Wissens-Chunk"
+
+#. module: llm_knowledge
+#: model:ir.actions.act_window,name:llm_knowledge.action_llm_knowledge_chunk
+#: model:ir.ui.menu,name:llm_knowledge.menu_llm_knowledge_chunk
+msgid "Knowledge Chunks"
+msgstr "Wissens-Chunks"
+
+#. module: llm_knowledge
+#: model:ir.model,name:llm_knowledge.model_llm_knowledge_collection
+msgid "Knowledge Collection for RAG"
+msgstr "Wissenssammlung für RAG"
+
+#. module: llm_knowledge
+#: model_terms:ir.actions.act_window,help:llm_knowledge.action_llm_knowledge_chunk
+msgid ""
+"Knowledge chunks are segments of resources used for RAG (Retrieval Augmented"
+" Generation)."
+msgstr ""
+"Wissens-Chunks sind Abschnitte von Ressourcen, die für RAG (Retrieval "
+"Augmented Generation) verwendet werden."
+
+#. module: llm_knowledge
+#: model:ir.model,name:llm_knowledge.model_llm_resource
+msgid "LLM Resource for Document Management"
+msgstr "LLM-Ressource für Dokumentenverwaltung"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_create_rag_resource_wizard__write_uid
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_chunk__write_uid
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_collection__write_uid
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_domain__write_uid
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_resource__write_uid
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_upload_resource_wizard__write_uid
+msgid "Last Updated by"
+msgstr "Zuletzt aktualisiert von"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_create_rag_resource_wizard__write_date
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_chunk__write_date
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_collection__write_date
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_domain__write_date
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_resource__write_date
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_upload_resource_wizard__write_date
+msgid "Last Updated on"
+msgstr "Zuletzt aktualisiert am"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_upload_resource_wizard_form
+msgid "Local Files"
+msgstr "Lokale Dateien"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,help:llm_knowledge.field_llm_upload_resource_wizard__file_ids
+msgid "Local files to upload"
+msgstr "Lokale Dateien zum Hochladen"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_resource__lock_date
+msgid "Lock Date"
+msgstr "Sperrdatum"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_resource_search
+msgid "Locked"
+msgstr "Gesperrt"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_knowledge_chunk_search
+msgid "Low Similarity (0.25)"
+msgstr "Niedrige Ähnlichkeit (0.25)"
+
+#. module: llm_knowledge
+#: model_terms:ir.actions.act_window,help:llm_knowledge.action_llm_knowledge_document
+msgid "Manage knowledge documents."
+msgstr "Wissensdokumente verwalten."
+
+#. module: llm_knowledge
+#: model:ir.model.fields,help:llm_knowledge.field_llm_resource__content
+msgid "Markdown representation of the resource content"
+msgstr "Markdown-Darstellung des Ressourceninhalts"
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_resource.py:0
+msgid "Mass processing resources failed"
+msgstr "Massenverarbeitung der Ressourcen fehlgeschlagen"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_knowledge_chunk_search
+msgid "Medium Similarity (0.5)"
+msgstr "Mittlere Ähnlichkeit (0.5)"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_collection__message_has_error
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_resource__message_has_error
+msgid "Message Delivery error"
+msgstr "Nachricht mit Zustellungsfehler"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_collection__message_ids
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_resource__message_ids
+msgid "Messages"
+msgstr "Nachrichten"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_chunk__metadata
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_knowledge_chunk_detail_form
+msgid "Metadata"
+msgstr "Metadaten"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,help:llm_knowledge.field_llm_resource__chunker
+msgid "Method used to chunk resource content"
+msgstr "Methode zum Aufteilen des Ressourceninhalts"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,help:llm_knowledge.field_llm_resource__parser
+msgid "Method used to parse resource content"
+msgstr "Methode zum Parsen des Ressourceninhalts"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,help:llm_knowledge.field_llm_resource__retriever
+msgid "Method used to retrieve resource content"
+msgstr "Methode zum Abrufen des Ressourceninhalts"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_domain__model_id
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_resource_search
+msgid "Model"
+msgstr "Modell"
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_knowledge_collection.py:0
+msgid "Model '%(model)s' not found. Skipping."
+msgstr "Modell '%(model)s' nicht gefunden. Wird übersprungen."
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_domain__model_name
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_resource__res_model
+msgid "Model Name"
+msgstr "Modellname"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_collection__my_activity_date_deadline
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_resource__my_activity_date_deadline
+msgid "My Activity Deadline"
+msgstr "Frist für meine Aktivitäten"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_chunk__name
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_collection__name
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_domain__name
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_resource__name
+msgid "Name"
+msgstr "Name"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_collection__activity_date_deadline
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_resource__activity_date_deadline
+msgid "Next Activity Deadline"
+msgstr "Nächste Aktivitätsfrist"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_collection__activity_summary
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_resource__activity_summary
+msgid "Next Activity Summary"
+msgstr "Zusammenfassung der nächsten Aktivität"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_collection__activity_type_id
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_resource__activity_type_id
+msgid "Next Activity Type"
+msgstr "Nächster Aktivitätstyp"
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_resource.py:0
+msgid "No Resources Reset"
+msgstr "Keine Ressourcen zurückgesetzt"
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_resource.py:0
+msgid "No Resources Selected"
+msgstr "Keine Ressourcen ausgewählt"
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_knowledge_collection.py:0
+msgid "No changes made - collection is already in sync with domains."
+msgstr ""
+"Keine Änderungen — die Sammlung ist bereits mit den Domains synchronisiert."
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_knowledge_collection.py:0
+msgid "No chunks found for resources in chunked state"
+msgstr "Keine Chunks für Ressourcen im Status 'chunked' gefunden"
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_resource.py:0
+msgid "No chunks found for this resource."
+msgstr "Keine Chunks für diese Ressource gefunden."
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_knowledge_collection.py:0
+msgid "No chunks were successfully embedded. Check logs for errors."
+msgstr ""
+"Es wurden keine Chunks erfolgreich eingebettet. Prüfen Sie die Protokolle "
+"auf Fehler."
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_resource.py:0
+msgid "No collections found for the selected resources."
+msgstr "Für die ausgewählten Ressourcen wurden keine Sammlungen gefunden."
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_resource_chunker.py:0
+msgid "No content to chunk"
+msgstr "Kein Inhalt zum Aufteilen"
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_knowledge_collection.py:0
+msgid "No embedding model configured for this collection."
+msgstr "Für diese Sammlung ist kein Einbettungsmodell konfiguriert."
+
+#. module: llm_knowledge
+#: model_terms:ir.actions.act_window,help:llm_knowledge.action_llm_knowledge_chunk
+msgid "No knowledge chunks found"
+msgstr "Keine Wissens-Chunks gefunden"
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_knowledge_collection.py:0
+msgid "No records found for model '%(model)s' with given domain."
+msgstr ""
+"Keine Datensätze für Modell '%(model)s' mit der angegebenen Domain gefunden."
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_resource.py:0
+msgid ""
+"No resources could be embedded. Check that resources have correct "
+"collections and collections have valid embedding models and stores."
+msgstr ""
+"Es konnten keine Ressourcen eingebettet werden. Prüfen Sie, ob die "
+"Ressourcen den richtigen Sammlungen zugeordnet sind und die Sammlungen "
+"gültige Einbettungsmodelle und Vektorspeicher haben."
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_resource.py:0
+msgid "No resources found that need resetting."
+msgstr "Keine Ressourcen gefunden, die zurückgesetzt werden müssen."
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_knowledge_collection.py:0
+msgid "No resources found to reindex."
+msgstr "Keine Ressourcen zum erneuten Indizieren gefunden."
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_resource.py:0
+msgid "No resources in 'chunked' state to embed."
+msgstr "Keine Ressourcen im 'chunked'-Zustand zum Einbetten vorhanden."
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_knowledge_collection.py:0
+msgid "No vector store configured for this collection."
+msgstr "Für diese Sammlung ist kein Vektorspeicher konfiguriert."
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_collection__message_needaction_counter
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_resource__message_needaction_counter
+msgid "Number of Actions"
+msgstr "Anzahl der Aktionen"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_collection__message_has_error_counter
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_resource__message_has_error_counter
+msgid "Number of errors"
+msgstr "Anzahl der Fehler"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,help:llm_knowledge.field_llm_knowledge_collection__message_needaction_counter
+#: model:ir.model.fields,help:llm_knowledge.field_llm_resource__message_needaction_counter
+msgid "Number of messages requiring action"
+msgstr "Anzahl der Nachrichten, die eine Aktion erfordern"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,help:llm_knowledge.field_llm_knowledge_collection__message_has_error_counter
+#: model:ir.model.fields,help:llm_knowledge.field_llm_resource__message_has_error_counter
+msgid "Number of messages with delivery error"
+msgstr "Anzahl der Nachrichten mit Zustellungsfehler"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,help:llm_knowledge.field_llm_resource__target_chunk_overlap
+msgid "Number of tokens to overlap between chunks"
+msgstr "Anzahl der Tokens, die sich zwischen Chunks überlappen"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,help:llm_knowledge.field_llm_knowledge_collection__vector_count
+msgid "Number of vectors in this collection"
+msgstr "Anzahl der Vektoren in dieser Sammlung"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,help:llm_knowledge.field_llm_knowledge_domain__sequence
+msgid "Order of application"
+msgstr "Reihenfolge der Anwendung"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,help:llm_knowledge.field_llm_knowledge_chunk__sequence
+msgid "Order of the chunk within the resource"
+msgstr "Reihenfolge des Chunks innerhalb der Ressource"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_resource_form
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_resource_kanban
+msgid "Parse"
+msgstr "Parsen"
+
+#. module: llm_knowledge
+#: model:ir.model.fields.selection,name:llm_knowledge.selection__llm_resource__state__parsed
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_resource_search
+msgid "Parsed"
+msgstr "Geparst"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_resource__parser
+msgid "Parser"
+msgstr "Parser"
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/wizards/upload_resource_wizard.py:0
+msgid "Please provide at least one file or URL"
+msgstr "Bitte geben Sie mindestens eine Datei oder URL an"
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_resource.py:0
+msgid "Please select resources to process."
+msgstr "Bitte wählen Sie Ressourcen zum Verarbeiten aus."
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_resource.py:0
+msgid "Please select resources to reset."
+msgstr "Bitte wählen Sie Ressourcen zum Zurücksetzen aus."
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_knowledge_collection_form
+msgid "Process"
+msgstr "Verarbeiten"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_resource_form
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_resource_kanban
+msgid "Process All"
+msgstr "Alle verarbeiten"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_create_rag_resource_wizard__process_immediately
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_upload_resource_wizard__process_immediately
+msgid "Process Immediately"
+msgstr "Sofort verarbeiten"
+
+#. module: llm_knowledge
+#: model:ir.actions.server,name:llm_knowledge.action_mass_process_rag_resources
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_knowledge_collection_form
+msgid "Process Resources"
+msgstr "Ressourcen verarbeiten"
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_knowledge_collection.py:0
+msgid ""
+"Processed %d chunks, but no resources were fully completed due to errors in "
+"some batches."
+msgstr ""
+"Es wurden %d Chunks verarbeitet, aber wegen Fehlern in einigen Batches wurde"
+" keine Ressource vollständig abgeschlossen."
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_resource.py:0
+msgid "Processing Failed"
+msgstr "Verarbeitung fehlgeschlagen"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_create_rag_resource_wizard_form
+msgid ""
+"RAG (Retrieval Augmented Generation) resources will be used by AI models to "
+"retrieve relevant information."
+msgstr ""
+"RAG (Retrieval Augmented Generation)-Ressourcen werden von KI-Modellen "
+"genutzt, um relevante Informationen abzurufen."
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_create_rag_resource_wizard_form
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_upload_resource_wizard_form
+msgid "RAG resources!"
+msgstr "RAG-Ressourcen!"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_resource_form
+msgid "RESET CHUNK SETTINGS"
+msgstr "CHUNK-EINSTELLUNGEN ZURÜCKSETZEN"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_resource_form
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_resource_kanban
+msgid "Re-index"
+msgstr "Neu indizieren"
+
+#. module: llm_knowledge
+#: model:ir.actions.server,name:llm_knowledge.action_reindex_rag_resources
+msgid "Re-index RAG Resources"
+msgstr "RAG-Ressourcen neu indizieren"
+
+#. module: llm_knowledge
+#: model:ir.model.fields.selection,name:llm_knowledge.selection__llm_resource__kanban_state__normal
+#: model:ir.model.fields.selection,name:llm_knowledge.selection__llm_resource__state__ready
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_resource_search
+msgid "Ready"
+msgstr "Bereit"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_resource__res_id
+msgid "Record ID"
+msgstr "Datensatz-ID"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_create_rag_resource_wizard__record_count
+msgid "Records"
+msgstr "Datensätze"
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_resource_parser.py:0
+#: code:addons/llm_knowledge/models/llm_resource_retriever.py:0
+msgid "Referenced record not found"
+msgstr "Referenzierter Datensatz nicht gefunden"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_knowledge_collection_form
+msgid "Reindex Collection"
+msgstr "Sammlung neu indizieren"
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_resource.py:0
+msgid "Reindexing"
+msgstr "Neuindizierung"
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_resource.py:0
+msgid "Reindexing request submitted for %(count)s collections."
+msgstr "Neuindizierung für %(count)s Sammlungen angefordert."
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_resource__model_id
+msgid "Related Model"
+msgstr "Zugehöriges Modell"
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_knowledge_collection.py:0
+msgid "Reset %(count)s resources for re-embedding with model %(model)s."
+msgstr ""
+"%(count)s Ressourcen für das erneute Einbetten mit dem Modell %(model)s "
+"zurückgesetzt."
+
+#. module: llm_knowledge
+#: model:ir.actions.server,name:llm_knowledge.action_mass_reset_resources
+msgid "Reset Resources"
+msgstr "Ressourcen zurücksetzen"
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_resource.py:0
+msgid "Reset resource for re-embedding in %(count)s collections."
+msgstr ""
+"Ressource für das erneute Einbetten in %(count)s Sammlungen zurückgesetzt."
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_resource.py:0
+msgid "Reset to 'chunked' state after removal from all collections"
+msgstr ""
+"Nach dem Entfernen aus allen Sammlungen auf den Status 'chunked' "
+"zurücksetzen"
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_knowledge_collection.py:0
+#: code:addons/llm_knowledge/tests/test_german_translation.py:0
+msgid "Reset {count} resources for re-embedding with model %(model)s."
+msgstr ""
+"{count} Ressourcen für das erneute Einbetten mit dem Modell %(model)s "
+"zurückgesetzt."
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_chunk__resource_id
+msgid "Resource"
+msgstr "Ressource"
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_resource_chunker.py:0
+msgid "Resource Chunks"
+msgstr "Ressourcen-Chunks"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_collection__resource_count
+msgid "Resource Count"
+msgstr "Ressourcenanzahl"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_resource_form
+msgid "Resource Name"
+msgstr "Ressourcenname"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_create_rag_resource_wizard__resource_name_template
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_upload_resource_wizard__resource_name_template
+msgid "Resource Name Template"
+msgstr "Ressourcenname-Vorlage"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_resource_form
+msgid "Resource content will appear here after retrieval and parsing"
+msgstr "Der Ressourceninhalt wird hier nach dem Abrufen und Parsen angezeigt."
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_resource.py:0
+msgid "Resource does not belong to any collections."
+msgstr "Ressource gehört zu keinen Sammlungen."
+
+#. module: llm_knowledge
+#: model:ir.actions.act_window,name:llm_knowledge.action_llm_resource
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_collection__resource_ids
+#: model:ir.ui.menu,name:llm_knowledge.menu_llm_resource
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_knowledge_collection_form
+msgid "Resources"
+msgstr "Ressourcen"
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_resource.py:0
+msgid "Resources Unlocked"
+msgstr "Ressourcen entsperrt"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_collection__activity_user_id
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_resource__activity_user_id
+msgid "Responsible User"
+msgstr "Verantwortlicher Benutzer"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_resource_form
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_resource_kanban
+msgid "Retrieve"
+msgstr "Abrufen"
+
+#. module: llm_knowledge
+#: model:ir.model.fields.selection,name:llm_knowledge.selection__llm_resource__state__retrieved
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_resource_search
+msgid "Retrieved"
+msgstr "Abgerufen"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_resource__retriever
+msgid "Retriever"
+msgstr "Retriever"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_knowledge_chunk_search
+msgid "Search Method"
+msgstr "Suchmethode"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_chunk__sequence
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_domain__sequence
+msgid "Sequence"
+msgstr "Reihenfolge"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_chunk__similarity
+msgid "Similarity Score"
+msgstr "Ähnlichkeitswert"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_knowledge_chunk_search
+msgid "Similarity Threshold"
+msgstr "Ähnlichkeitsschwelle"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_create_rag_resource_wizard__state
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_resource__state
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_upload_resource_wizard__state
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_resource_search
+msgid "State"
+msgstr "Status"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,help:llm_knowledge.field_llm_knowledge_collection__activity_state
+#: model:ir.model.fields,help:llm_knowledge.field_llm_resource__activity_state
+msgid ""
+"Status based on activities\n"
+"Overdue: Due date is already passed\n"
+"Today: Activity date is today\n"
+"Planned: Future activities."
+msgstr ""
+"Status basierend auf Aktivitäten\n"
+"Überfällig: Fälligkeitsdatum ist bereits überschritten\n"
+"Heute: Aktivitätsdatum ist heute\n"
+"Geplant: Zukünftige Aktivitäten."
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_knowledge_collection.py:0
+msgid ""
+"Store changed. Reset {count} resources for re-embedding into the new store."
+msgstr ""
+"Speicher geändert. {count} Ressourcen für das erneute Einbetten in den neuen"
+" Speicher zurückgesetzt."
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_create_rag_resource_wizard_form
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_upload_resource_wizard_form
+msgid "Successfully created"
+msgstr "Erfolgreich erstellt"
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_knowledge_collection.py:0
+msgid ""
+"Successfully embedded %(chunks)s chunks from %(docs)s resources using "
+"%(model)s."
+msgstr "%(chunks)s Chunks aus %(docs)s Ressourcen mit %(model)s eingebettet."
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_knowledge_collection_form
+msgid "Sync Resources"
+msgstr "Ressourcen synchronisieren"
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_knowledge_collection.py:0
+msgid ""
+"Synchronization complete: Created %(created)s new resources, linked "
+"%(linked)s existing resources, removed %(removed)s resources no longer "
+"matching domains."
+msgstr ""
+"Synchronisation abgeschlossen: %(created)s neue Ressourcen erstellt, "
+"%(linked)s vorhandene Ressourcen verknüpft, %(removed)s Ressourcen entfernt,"
+" die nicht mehr zu den Domains passen."
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_resource__target_chunk_size
+msgid "Target Chunk Size"
+msgstr "Ziel-Chunkgröße"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,help:llm_knowledge.field_llm_resource__target_chunk_size
+msgid "Target size of chunks in tokens"
+msgstr "Zielgröße der Chunks in Token"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,help:llm_knowledge.field_llm_resource__res_model
+msgid "Technical name of the related model"
+msgstr "Technische Bezeichnung des zugehörigen Modells"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,help:llm_knowledge.field_llm_upload_resource_wizard__resource_name_template
+msgid ""
+"Template for resource names. Use {filename}, {collection}, and {index} as "
+"placeholders."
+msgstr ""
+"Vorlage für Ressourcennamen. Verwenden Sie {filename}, {collection} und "
+"{index} als Platzhalter."
+
+#. module: llm_knowledge
+#: model:ir.model.fields,help:llm_knowledge.field_llm_create_rag_resource_wizard__resource_name_template
+msgid ""
+"Template for resource names. Use {record_name}, {model_name}, and {id} as "
+"placeholders."
+msgstr ""
+"Vorlage für Ressourcennamen. Verwenden Sie {record_name}, {model_name} und "
+"{id} als Platzhalter."
+
+#. module: llm_knowledge
+#: model:ir.model.fields,help:llm_knowledge.field_llm_resource__res_id
+msgid "The ID of the referenced record"
+msgstr "Die ID des referenzierten Datensatzes"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,help:llm_knowledge.field_llm_resource__model_id
+msgid "The model of the referenced document"
+msgstr "Das Modell des referenzierten Dokuments"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,help:llm_knowledge.field_llm_knowledge_collection__embedding_model_id
+msgid "The model used to create embeddings for documents in this collection"
+msgstr ""
+"Das Modell, das zum Erstellen von Einbettungen für Dokumente in dieser "
+"Sammlung verwendet wird"
+
+#. module: llm_knowledge
+#: model_terms:ir.actions.act_window,help:llm_knowledge.action_llm_knowledge_document
+msgid "These are resources used for Retrieval Augmented Generation (RAG)."
+msgstr ""
+"Dies sind Ressourcen, die für Retrieval Augmented Generation (RAG) verwendet"
+" werden."
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_knowledge_collection_form
+msgid ""
+"This will embed all resource chunks with the selected embedding model. "
+"Continue?"
+msgstr ""
+"Damit werden alle Ressourcen-Chunks mit dem ausgewählten Einbettungsmodell "
+"eingebettet. Fortfahren?"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_knowledge_collection_form
+msgid ""
+"This will process resources through the RAG pipeline until chunked state. "
+"Continue?"
+msgstr ""
+"Damit werden Ressourcen durch die RAG-Pipeline bis zum Status 'chunked' "
+"verarbeitet. Fortfahren?"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_knowledge_collection_form
+msgid "This will recreate vector indexes for resources. Continue?"
+msgstr "Damit werden Vektorindizes für Ressourcen neu erstellt. Fortfahren?"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_knowledge_collection_form
+msgid ""
+"This will synchronize the collection with domain filters, adding new "
+"resources and removing those no longer matching. Continue?"
+msgstr ""
+"Dies synchronisiert die Sammlung mit Domain-Filtern, fügt neue Ressourcen "
+"hinzu und entfernt solche, die nicht mehr passen. Fortfahren?"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_knowledge_collection_form
+msgid "Total Chunks"
+msgstr "Gesamtzahl der Chunks"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,help:llm_knowledge.field_llm_knowledge_collection__activity_exception_decoration
+#: model:ir.model.fields,help:llm_knowledge.field_llm_resource__activity_exception_decoration
+msgid "Type of the exception activity on record."
+msgstr "Typ der Ausnahmeaktivität im Datensatz."
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_upload_resource_wizard_form
+msgid "Upload RAG Resources"
+msgstr "RAG-Ressourcen hochladen"
+
+#. module: llm_knowledge
+#: model:ir.model,name:llm_knowledge.model_llm_upload_resource_wizard
+msgid "Upload RAG Resources Wizard"
+msgstr "Assistent zum Hochladen von RAG-Ressourcen"
+
+#. module: llm_knowledge
+#: model:ir.actions.server,name:llm_knowledge.action_button_upload_resources_knowledge
+#: model:ir.actions.server,name:llm_knowledge.action_collection_upload_resources
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_knowledge_collection_form
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_upload_resource_wizard_form
+msgid "Upload Resources"
+msgstr "Ressourcen hochladen"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_collection__vector_count
+msgid "Vector Count"
+msgstr "Vektoranzahl"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_collection__store_id
+msgid "Vector Store"
+msgstr "Vektorspeicher"
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_knowledge_collection.py:0
+msgid "Vectors removed for resource %s"
+msgstr "Vektoren für Ressource %s entfernt"
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_knowledge_collection.py:0
+msgid "Vectors removed from collection %s"
+msgstr "Vektoren aus Sammlung %s entfernt"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_knowledge_collection_form
+msgid "View"
+msgstr "Ansicht"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_create_rag_resource_wizard_form
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_upload_resource_wizard_form
+msgid "View Resources"
+msgstr "Ressourcen anzeigen"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_create_rag_resource_wizard_form
+msgid "You are about to create RAG resources for"
+msgstr "Sie sind dabei, RAG-Ressourcen zu erstellen für"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_upload_resource_wizard_form
+msgid ""
+"You can upload local files and/or provide external URLs. Resources will be "
+"added to the selected collection."
+msgstr ""
+"Sie können lokale Dateien hochladen und/oder externe URLs angeben. Die "
+"Ressourcen werden der ausgewählten Sammlung hinzugefügt."
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_resource_kanban
+msgid "chunks"
+msgstr "Chunks"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_create_rag_resource_wizard_form
+msgid "e.g. RAG - {record_name}"
+msgstr "z. B. RAG - {record_name}"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_upload_resource_wizard_form
+msgid "e.g. {filename}"
+msgstr "z. B. {filename}"
+
+#. module: llm_knowledge
+#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_create_rag_resource_wizard_form
+msgid "records."
+msgstr "Datensätze."

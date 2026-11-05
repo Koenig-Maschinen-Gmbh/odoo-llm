@@ -1,3 +1,13 @@
+18.0.1.41.2 (2026-11-05)
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+* [ADD] **German translation** (König, ``i18n/de.po`` with 252 entries, +
+  ``llm_thread.pot``): the AI chat window (sidebar, composer, buttons,
+  status texts, notices, errors) is German for German users. AI
+  pre-translation, reviewed by hand (terms: Unterhaltung, Tool, Lauf, Tag,
+  Bewertung). Test ``test_german_translation`` (Python texts and the web
+  client bundle).
+
 18.0.1.41.1 (2026-11-05)
 ~~~~~~~~~~~~~~~~~~~~~~~~
 

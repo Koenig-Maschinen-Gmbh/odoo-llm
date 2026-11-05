@@ -1,0 +1,1603 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* llm_thread
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 18.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-05 08:33+0000\n"
+"PO-Revision-Date: 2026-11-05 08:33+0000\n"
+"Last-Translator: Automatically generated\n"
+"Language-Team: none\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/services/llm_store_service.js:0
+msgid "%(done)s finished · %(failed)s failed — latest: “%(name)s”"
+msgstr ""
+"%(done)s abgeschlossen · %(failed)s fehlgeschlagen — zuletzt: “%(name)s”"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/services/llm_store_service.js:0
+msgid "%s AI conversations finished"
+msgstr "%s KI-Unterhaltungen abgeschlossen"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_sidebar/llm_sidebar.js:0
+msgid "%sd ago"
+msgstr "vor %sd"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_sidebar/llm_sidebar.js:0
+msgid "%sh ago"
+msgstr "vor %sh"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_tool_message/llm_tool_message.xml:0
+msgid "(ID:"
+msgstr "(ID:"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_related_record/llm_record_picker_dialog.xml:0
+msgid "1. Choose Record Type"
+msgstr "1. Datensatztyp auswählen"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_related_record/llm_record_picker_dialog.xml:0
+msgid "2. Search and Select Record"
+msgstr "2. Datensatz suchen und auswählen"
+
+#. module: llm_thread
+#: model:ir.model.constraint,message:llm_thread.constraint_llm_thread_tag_name_uniq
+msgid "A tag with the same name already exists."
+msgstr "Ein Tag mit demselben Namen ist bereits vorhanden."
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/templates/chatter_ai_button.xml:0
+msgid "AI"
+msgstr "KI"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_chat_container/llm_chat_container.xml:0
+#: code:addons/llm_thread/static/src/templates/chatter_ai_button.xml:0
+msgid "AI Chat"
+msgstr "KI-Chat"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/services/llm_store_service.js:0
+msgid "AI answer ready in “%s”"
+msgstr "KI-Antwort bereit in “%s”"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/client_actions/open_chatter_action.js:0
+msgid "AI chat is not available. Please refresh the page and try again."
+msgstr ""
+"Der KI-Chat ist nicht verfügbar. Bitte laden Sie die Seite neu und versuchen"
+" Sie es erneut."
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/templates/chatter_ai_button.xml:0
+msgid "AI chats on this record"
+msgstr "KI-Unterhaltungen zu diesem Datensatz"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/services/llm_store_service.js:0
+msgid "AI conversation failed"
+msgstr "KI-Unterhaltung fehlgeschlagen"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/services/llm_store_service.js:0
+msgid "AI conversation finished"
+msgstr "KI-Unterhaltung abgeschlossen"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/patches/composer_patch.js:0
+msgid "AI is responding..."
+msgstr "KI antwortet …"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_chat_container/llm_chat_container.xml:0
+msgid "AI is thinking..."
+msgstr "KI denkt nach …"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/services/llm_store_service.js:0
+msgid "AI response error"
+msgstr "Fehler bei KI-Antwort"
+
+#. module: llm_thread
+#: model:ir.model.fields,field_description:llm_thread.field_llm_thread__message_needaction
+msgid "Action Needed"
+msgstr "Aktion notwendig"
+
+#. module: llm_thread
+#: model:ir.model.fields,field_description:llm_thread.field_llm_thread__active
+#: model_terms:ir.ui.view,arch_db:llm_thread.llm_thread_view_search
+msgid "Active"
+msgstr "Aktiv"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_bulk_tag_dialog/llm_bulk_tag_dialog.xml:0
+msgid "Add tags"
+msgstr "Tags hinzufügen"
+
+#. module: llm_thread
+#: model:ir.model.fields,field_description:llm_thread.field_llm_thread__attachment_ids
+msgid "All Thread Attachments"
+msgstr "Alle Thread-Anhänge"
+
+#. module: llm_thread
+#: model:ir.model.fields,help:llm_thread.field_llm_thread__attachment_ids
+msgid "All attachments from all messages in this thread"
+msgstr "Alle Anhänge aus allen Nachrichten in diesem Thread"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/services/llm_store_service.js:0
+msgid "Analyzing your request…"
+msgstr "Ihre Anfrage wird analysiert …"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/utils/llm_phase.js:0
+msgid "Analyzing…"
+msgstr "Analyse läuft …"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_bulk_tag_dialog/llm_bulk_tag_dialog.xml:0
+msgid "Apply"
+msgstr "Anwenden"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_bulk_tag_dialog/llm_bulk_tag_dialog.xml:0
+msgid "Apply tags to"
+msgstr "Tags anwenden auf"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_sidebar/llm_sidebar.js:0
+msgid "Archive"
+msgstr "Archivieren"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_sidebar/llm_sidebar.js:0
+msgid "Archive %s threads?"
+msgstr "%s Threads archivieren?"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_sidebar/llm_sidebar.xml:0
+msgid "Archive selected"
+msgstr "Ausgewählte archivieren"
+
+#. module: llm_thread
+#: model_terms:ir.ui.view,arch_db:llm_thread.llm_thread_view_search
+msgid "Archived"
+msgstr "Archiviert"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_sidebar/llm_sidebar.js:0
+msgid "Are you sure you want to archive this thread?"
+msgstr "Möchten Sie diesen Thread wirklich archivieren?"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_related_record/llm_related_record.js:0
+msgid ""
+"Are you sure you want to unlink %s from this chat? This won't delete the "
+"record, only remove the link."
+msgstr ""
+"Möchten Sie die Verknüpfung von %s mit diesem Chat wirklich aufheben? Der "
+"Datensatz wird nicht gelöscht, nur die Verknüpfung entfernt."
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_tool_message/llm_tool_message.xml:0
+msgid "Arguments"
+msgstr "Argumente"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/patches/composer_patch.js:0
+msgid "Ask anything..."
+msgstr "Fragen Sie etwas …"
+
+#. module: llm_thread
+#: model:ir.model.fields,field_description:llm_thread.field_llm_thread__message_attachment_count
+msgid "Attachment Count"
+msgstr "Anzahl Anhänge"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_thread_hud/llm_thread_hud.xml:0
+msgid "Available"
+msgstr "Verfügbar"
+
+#. module: llm_thread
+#: model:ir.model.fields,field_description:llm_thread.field_llm_thread__tool_ids
+msgid "Available Tools"
+msgstr "Verfügbare Tools"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/utils/llm_phase.js:0
+msgid "Awaiting approval"
+msgstr "Warten auf Genehmigung"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/patches/message_patch.js:0
+msgid "Calling: %s"
+msgstr "Aufruf: %s"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_bulk_tag_dialog/llm_bulk_tag_dialog.xml:0
+#: code:addons/llm_thread/static/src/components/llm_related_record/llm_record_picker_dialog.xml:0
+#: code:addons/llm_thread/static/src/components/llm_thread_header/llm_thread_header.xml:0
+msgid "Cancel"
+msgstr "Abbrechen"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_sidebar/llm_sidebar.xml:0
+#: code:addons/llm_thread/static/src/utils/llm_phase.js:0
+msgid "Cancelled"
+msgstr "Abgebrochen"
+
+#. module: llm_thread
+#: model:ir.actions.client,name:llm_thread.action_llm_chat
+#: model:ir.ui.menu,name:llm_thread.menu_llm_chat
+msgid "Chat"
+msgstr "Chat"
+
+#. module: llm_thread
+#: model:ir.actions.act_window,name:llm_thread.llm_thread_tag_action
+#: model:ir.ui.menu,name:llm_thread.menu_llm_thread_tag
+msgid "Chat Tags"
+msgstr "Chat-Tags"
+
+#. module: llm_thread
+#: model:ir.actions.act_window,name:llm_thread.llm_thread_action
+msgid "Chat Threads"
+msgstr "Chat-Threads"
+
+#. module: llm_thread
+#: model_terms:ir.ui.view,arch_db:llm_thread.llm_thread_view_form
+msgid "Chat Title"
+msgstr "Chat-Titel"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_sidebar/llm_sidebar.xml:0
+msgid "Clear search"
+msgstr "Suche löschen"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_thread_header/llm_thread_header.xml:0
+msgid "Click to edit"
+msgstr "Zum Bearbeiten klicken"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_thread_hud/llm_thread_hud.xml:0
+msgid "Click to open the steps drawer"
+msgstr "Klicken, um die Arbeitsschritte zu öffnen"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_sidebar/llm_sidebar.xml:0
+msgid "Collapse sidebar"
+msgstr "Seitenleiste einklappen"
+
+#. module: llm_thread
+#: model:ir.model.fields,field_description:llm_thread.field_llm_thread_tag__color
+msgid "Color"
+msgstr "Farbe"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_thread_hud/llm_thread_hud.xml:0
+msgid "Context usage"
+msgstr "Kontextnutzung"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_thread_hud/llm_thread_hud.xml:0
+msgid "Context usage — click for breakdown"
+msgstr "Kontextnutzung — zum Aufschlüsseln klicken"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/patches/message_patch.js:0
+msgid "Copied"
+msgstr "Kopiert"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/patches/message_patch.js:0
+msgid "Copy"
+msgstr "Kopieren"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/services/llm_store_service.js:0
+msgid "Could not apply the tags to the selected conversations."
+msgstr ""
+"Die Tags konnten nicht auf die ausgewählten Unterhaltungen angewendet "
+"werden."
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/services/llm_store_service.js:0
+msgid "Could not archive the conversation. Please try again."
+msgstr ""
+"Die Unterhaltung konnte nicht archiviert werden. Bitte versuchen Sie es "
+"erneut."
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/services/llm_store_service.js:0
+msgid "Could not archive the selected conversations."
+msgstr "Die ausgewählten Unterhaltungen konnten nicht archiviert werden."
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_thread_header/llm_thread_header.js:0
+msgid "Could not change the AI model. Please try again."
+msgstr ""
+"Das KI-Modell konnte nicht geändert werden. Bitte versuchen Sie es erneut."
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_thread_header/llm_thread_header.js:0
+msgid "Could not change the AI provider. Please try again."
+msgstr ""
+"Der KI-Anbieter konnte nicht geändert werden. Bitte versuchen Sie es erneut."
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/services/llm_store_service.js:0
+msgid ""
+"Could not create the conversation. Please try again or contact your "
+"administrator."
+msgstr ""
+"Die Unterhaltung konnte nicht erstellt werden. Bitte versuchen Sie es erneut"
+" oder wenden Sie sich an Ihren Administrator."
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_bulk_tag_dialog/llm_bulk_tag_dialog.js:0
+msgid "Could not create the tag."
+msgstr "Das Tag konnte nicht erstellt werden."
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/services/llm_store_service.js:0
+msgid "Could not delete the conversation. Please try again."
+msgstr ""
+"Die Unterhaltung konnte nicht gelöscht werden. Bitte versuchen Sie es "
+"erneut."
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/services/llm_store_service.js:0
+msgid "Could not delete the selected conversations."
+msgstr "Die ausgewählten Unterhaltungen konnten nicht gelöscht werden."
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/services/llm_store_service.js:0
+msgid "Could not link the record to this conversation. Please try again."
+msgstr ""
+"Der Datensatz konnte nicht mit dieser Unterhaltung verknüpft werden. Bitte "
+"versuchen Sie es erneut."
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_bulk_tag_dialog/llm_bulk_tag_dialog.js:0
+msgid "Could not load tags."
+msgstr "Die Tags konnten nicht geladen werden."
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/services/llm_store_service.js:0
+msgid ""
+"Could not load this conversation. It may have been deleted or you may not "
+"have access."
+msgstr ""
+"Diese Unterhaltung konnte nicht geladen werden. Sie wurde möglicherweise "
+"gelöscht, oder Sie haben keinen Zugriff."
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/client_actions/llm_chat_client_action.js:0
+msgid ""
+"Could not load your conversations. Please refresh the page and try again."
+msgstr ""
+"Ihre Unterhaltungen konnten nicht geladen werden. Bitte laden Sie die Seite "
+"neu und versuchen Sie es erneut."
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/client_actions/open_chatter_action.js:0
+msgid "Could not open AI chat. Required information is missing."
+msgstr ""
+"Der KI-Chat konnte nicht geöffnet werden. Erforderliche Informationen "
+"fehlen."
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/client_actions/llm_chat_client_action.js:0
+msgid "Could not open the new conversation form. Please try again."
+msgstr ""
+"Das Formular für die neue Unterhaltung konnte nicht geöffnet werden. Bitte "
+"versuchen Sie es erneut."
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_thread_header/llm_thread_header.js:0
+msgid "Could not save the conversation name. Please try again."
+msgstr ""
+"Der Name der Unterhaltung konnte nicht gespeichert werden. Bitte versuchen "
+"Sie es erneut."
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/services/llm_store_service.js:0
+msgid ""
+"Could not send your message. Please check your connection and try again."
+msgstr ""
+"Ihre Nachricht konnte nicht gesendet werden. Bitte prüfen Sie Ihre "
+"Verbindung und versuchen Sie es erneut."
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/client_actions/llm_chat_client_action.js:0
+msgid "Could not start AI chat. Please refresh the page and try again."
+msgstr ""
+"Der KI-Chat konnte nicht gestartet werden. Bitte laden Sie die Seite neu und"
+" versuchen Sie es erneut."
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/services/llm_store_service.js:0
+msgid ""
+"Could not start AI response. Please check your connection and try again."
+msgstr ""
+"Die KI-Antwort konnte nicht gestartet werden. Bitte prüfen Sie Ihre "
+"Verbindung und versuchen Sie es erneut."
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/services/llm_store_service.js:0
+msgid "Could not unarchive the conversation. Please try again."
+msgstr ""
+"Die Unterhaltung konnte nicht aus dem Archiv geholt werden. Bitte versuchen "
+"Sie es erneut."
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/services/llm_store_service.js:0
+msgid "Could not unlink the record from this conversation. Please try again."
+msgstr ""
+"Der Datensatz konnte nicht von dieser Unterhaltung getrennt werden. Bitte "
+"versuchen Sie es erneut."
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_thread_header/llm_thread_header.js:0
+msgid "Could not update the enabled tools. Please try again."
+msgstr ""
+"Die aktivierten Tools konnten nicht aktualisiert werden. Bitte versuchen Sie"
+" es erneut."
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_chat_container/llm_chat_container.xml:0
+msgid "Create New Thread"
+msgstr "Neuen Thread erstellen"
+
+#. module: llm_thread
+#: model_terms:ir.actions.act_window,help:llm_thread.llm_thread_action
+msgid "Create your first chat thread!"
+msgstr "Erstellen Sie Ihren ersten Chat-Thread!"
+
+#. module: llm_thread
+#: model:ir.model.fields,field_description:llm_thread.field_llm_thread__create_uid
+#: model:ir.model.fields,field_description:llm_thread.field_llm_thread_tag__create_uid
+msgid "Created by"
+msgstr "Erstellt von"
+
+#. module: llm_thread
+#: model:ir.model.fields,field_description:llm_thread.field_llm_thread__create_date
+#: model:ir.model.fields,field_description:llm_thread.field_llm_thread_tag__create_date
+msgid "Created on"
+msgstr "Erstellt am"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_sidebar/llm_sidebar.js:0
+msgid "Created: %s"
+msgstr "Erstellt: %s"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_thread_header/llm_thread_header.xml:0
+msgid "Default"
+msgstr "Standard"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_sidebar/llm_sidebar.js:0
+msgid "Delete"
+msgstr "Löschen"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_sidebar/llm_sidebar.xml:0
+msgid "Delete selected"
+msgstr "Auswahl löschen"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/utils/llm_phase.js:0
+msgid "Dispatching expert…"
+msgstr "Experte wird beauftragt …"
+
+#. module: llm_thread
+#: model:ir.model.fields,field_description:llm_thread.field_llm_thread__display_name
+#: model:ir.model.fields,field_description:llm_thread.field_llm_thread_tag__display_name
+msgid "Display Name"
+msgstr "Anzeigename"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_sidebar/llm_sidebar.xml:0
+#: code:addons/llm_thread/static/src/utils/llm_phase.js:0
+msgid "Done"
+msgstr "Erledigt"
+
+#. module: llm_thread
+#. odoo-javascript
+#. odoo-python
+#: code:addons/llm_thread/models/llm_thread.py:0
+#: code:addons/llm_thread/static/src/components/llm_tool_message/llm_tool_message.xml:0
+msgid "Error"
+msgstr "Fehler"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_thread_hud/llm_thread_hud.xml:0
+msgid "Errors in this run"
+msgstr "Fehler in diesem Lauf"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_sidebar/llm_sidebar.xml:0
+msgid "Expand sidebar"
+msgstr "Seitenleiste erweitern"
+
+#. module: llm_thread
+#: model:ir.model.fields,field_description:llm_thread.field_llm_thread__is_expert_subthread
+msgid "Expert Sub-Thread"
+msgstr "Experten-Unterthread"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_thread_hud/llm_thread_hud.xml:0
+msgid "Experts currently running"
+msgstr "Derzeit laufende Experten"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_sidebar/llm_sidebar.xml:0
+#: code:addons/llm_thread/static/src/utils/llm_phase.js:0
+msgid "Failed"
+msgstr "Fehlgeschlagen"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_related_record/llm_related_record.js:0
+msgid "Failed to open related record"
+msgstr "Der verknüpfte Datensatz konnte nicht geöffnet werden"
+
+#. module: llm_thread
+#: model:ir.model.fields,field_description:llm_thread.field_llm_thread__message_follower_ids
+msgid "Followers"
+msgstr "Follower"
+
+#. module: llm_thread
+#: model:ir.model.fields,field_description:llm_thread.field_llm_thread__message_partner_ids
+msgid "Followers (Partners)"
+msgstr "Follower (Partner)"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/utils/llm_phase.js:0
+msgid "Gathering results…"
+msgstr "Ergebnisse werden gesammelt …"
+
+#. module: llm_thread
+#: model_terms:ir.ui.view,arch_db:llm_thread.llm_thread_view_search
+msgid "Group By"
+msgstr "Gruppieren nach"
+
+#. module: llm_thread
+#: model:ir.model.fields,field_description:llm_thread.field_llm_thread__has_message
+msgid "Has Message"
+msgstr "Hat eine Nachricht"
+
+#. module: llm_thread
+#: model:ir.model.fields,field_description:llm_thread.field_llm_thread__id
+#: model:ir.model.fields,field_description:llm_thread.field_llm_thread_tag__id
+msgid "ID"
+msgstr "ID"
+
+#. module: llm_thread
+#: model:ir.model.fields,help:llm_thread.field_llm_thread__res_id
+msgid "ID of the related record"
+msgstr "ID des verknüpften Datensatzes"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/utils/llm_phase.js:0
+msgid "Idle"
+msgstr "Bereit"
+
+#. module: llm_thread
+#: model:ir.model.fields,help:llm_thread.field_llm_thread__message_needaction
+msgid "If checked, new messages require your attention."
+msgstr "Wenn aktiviert, benötigen neue Nachrichten Ihre Aufmerksamkeit."
+
+#. module: llm_thread
+#: model:ir.model.fields,help:llm_thread.field_llm_thread__message_has_error
+msgid "If checked, some messages have a delivery error."
+msgstr ""
+"Wenn aktiviert, weisen einige Nachrichten einen Zustellungsfehler auf."
+
+#. module: llm_thread
+#. odoo-python
+#: code:addons/llm_thread/models/mail_message.py:0
+msgid ""
+"Invalid vote value. Must be an integer: 1 (up), -1 (down), or 0 (none)."
+msgstr ""
+"Ungültiger Bewertungswert. Erlaubt ist eine ganze Zahl: 1 (positiv), -1 "
+"(negativ) oder 0 (keine)."
+
+#. module: llm_thread
+#: model:ir.model.fields,field_description:llm_thread.field_llm_thread__message_is_follower
+msgid "Is Follower"
+msgstr "Ist Follower"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_sidebar/llm_sidebar.js:0
+msgid "Just now"
+msgstr "Gerade eben"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/utils/llm_phase.js:0
+msgid "Killed"
+msgstr "Beendet"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_sidebar/llm_sidebar.xml:0
+msgid "König Intelligence"
+msgstr "König Intelligence"
+
+#. module: llm_thread
+#: model:ir.model,name:llm_thread.model_llm_thread
+msgid "LLM Chat Thread"
+msgstr "LLM-Chat-Thread"
+
+#. module: llm_thread
+#: model:ir.model,name:llm_thread.model_llm_thread_tag
+msgid "LLM Thread Tag"
+msgstr "LLM-Thread-Tag"
+
+#. module: llm_thread
+#. odoo-python
+#: code:addons/llm_thread/controllers/main.py:0
+msgid "LLM Thread not found."
+msgstr "LLM-Thread nicht gefunden."
+
+#. module: llm_thread
+#: model:ir.model.fields,field_description:llm_thread.field_llm_thread__write_uid
+#: model:ir.model.fields,field_description:llm_thread.field_llm_thread_tag__write_uid
+msgid "Last Updated by"
+msgstr "Zuletzt aktualisiert von"
+
+#. module: llm_thread
+#: model:ir.model.fields,field_description:llm_thread.field_llm_thread__write_date
+#: model:ir.model.fields,field_description:llm_thread.field_llm_thread_tag__write_date
+msgid "Last Updated on"
+msgstr "Zuletzt aktualisiert am"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_sidebar/llm_sidebar.js:0
+msgid "Last activity: %s"
+msgstr "Letzte Aktivität: %s"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_sidebar/llm_sidebar.js:0
+msgid ""
+"Last chance: %s threads will be permanently deleted. Click Delete again to "
+"proceed."
+msgstr ""
+"Letzte Chance: %s Threads werden dauerhaft gelöscht. Klicken Sie erneut auf "
+"Löschen, um fortzufahren."
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/services/llm_store_service.js:0
+msgid "Latest: “%s”"
+msgstr "Neueste: „%s“"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_related_record/llm_related_record.xml:0
+msgid "Link"
+msgstr "Link"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_related_record/llm_record_picker_dialog.xml:0
+msgid "Link to Chat"
+msgstr "Mit Chat verknüpfen"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_related_record/llm_related_record.xml:0
+msgid "Link to a record"
+msgstr "Mit einem Datensatz verknüpfen"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_related_record/llm_record_picker_dialog.xml:0
+msgid "Loading models..."
+msgstr "Modelle werden geladen …"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_related_record/llm_related_record.xml:0
+msgid "Loading..."
+msgstr "Wird geladen …"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/services/llm_store_service.js:0
+msgid "Lost connection to AI service. Please try sending your message again."
+msgstr ""
+"Verbindung zum KI-Dienst verloren. Bitte versuchen Sie, Ihre Nachricht "
+"erneut zu senden."
+
+#. module: llm_thread
+#: model:ir.model,name:llm_thread.model_mail_message
+msgid "Message"
+msgstr "Nachricht"
+
+#. module: llm_thread
+#: model:ir.model.fields,field_description:llm_thread.field_llm_thread__message_has_error
+msgid "Message Delivery error"
+msgstr "Nachricht mit Zustellungsfehler"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_thread_hud/llm_thread_hud.xml:0
+msgid "Message window ("
+msgstr "Nachrichtenfenster ("
+
+#. module: llm_thread
+#: model:ir.model.fields,field_description:llm_thread.field_llm_thread__message_ids
+msgid "Messages"
+msgstr "Nachrichten"
+
+#. module: llm_thread
+#: model:ir.model.fields,field_description:llm_thread.field_llm_thread__model_id
+msgid "Model"
+msgstr "Modell"
+
+#. module: llm_thread
+#: model:ir.model.fields,field_description:llm_thread.field_llm_thread_tag__name
+msgid "Name"
+msgstr "Name"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_sidebar/llm_sidebar.xml:0
+msgid "New Thread"
+msgstr "Neuer Thread"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_bulk_tag_dialog/llm_bulk_tag_dialog.xml:0
+msgid "New tag name…"
+msgstr "Name des neuen Tags …"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_chat_container/llm_chat_container.xml:0
+msgid "Next message (user / AI answer)"
+msgstr "Nächste Nachricht (Benutzer / KI-Antwort)"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/services/llm_store_service.js:0
+msgid ""
+"No AI models are available. Please contact your administrator to configure "
+"AI models."
+msgstr ""
+"Keine KI-Modelle verfügbar. Bitte wenden Sie sich an Ihren Administrator, um"
+" KI-Modelle zu konfigurieren."
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/services/llm_store_service.js:0
+msgid ""
+"No AI providers are configured. Please contact your administrator to set up "
+"an AI provider."
+msgstr ""
+"Keine KI-Anbieter konfiguriert. Bitte wenden Sie sich an Ihren "
+"Administrator, um einen KI-Anbieter einzurichten."
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_chat_container/llm_chat_container.xml:0
+msgid "No active conversation"
+msgstr "Keine aktive Unterhaltung"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_sidebar/llm_sidebar.xml:0
+msgid "No conversations found"
+msgstr "Keine Unterhaltungen gefunden"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_thread_header/llm_thread_header.xml:0
+msgid "No models available for this provider"
+msgstr "Für diesen Anbieter stehen keine Modelle zur Verfügung"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_thread_header/llm_thread_header.xml:0
+msgid "No models found matching \""
+msgstr "Keine Modelle gefunden für \""
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_thread_header/llm_thread_header.xml:0
+msgid "No providers available"
+msgstr "Keine Anbieter verfügbar"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_related_record/llm_record_picker_dialog.xml:0
+msgid "No records found for \""
+msgstr "Keine Datensätze gefunden für \""
+
+#. module: llm_thread
+#: model_terms:ir.actions.act_window,help:llm_thread.llm_thread_tag_action
+msgid "No tags found. Let's create one!"
+msgstr "Keine Tags gefunden. Legen Sie eines an!"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_bulk_tag_dialog/llm_bulk_tag_dialog.xml:0
+msgid "No tags yet — create one below."
+msgstr "Noch keine Tags — legen Sie unten eines an."
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_thread_header/llm_thread_header.xml:0
+msgid "No tools available"
+msgstr "Keine Tools verfügbar"
+
+#. module: llm_thread
+#: model:ir.model.fields,field_description:llm_thread.field_llm_thread__message_needaction_counter
+msgid "Number of Actions"
+msgstr "Anzahl der Aktionen"
+
+#. module: llm_thread
+#: model:ir.model.fields,field_description:llm_thread.field_llm_thread__message_has_error_counter
+msgid "Number of errors"
+msgstr "Anzahl der Fehler"
+
+#. module: llm_thread
+#: model:ir.model.fields,help:llm_thread.field_llm_thread__message_needaction_counter
+msgid "Number of messages requiring action"
+msgstr "Anzahl der Nachrichten, die eine Aktion erfordern"
+
+#. module: llm_thread
+#: model:ir.model.fields,help:llm_thread.field_llm_thread__message_has_error_counter
+msgid "Number of messages with delivery error"
+msgstr "Anzahl der Nachrichten mit Zustellungsfehler"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_sidebar/llm_sidebar.js:0
+msgid "Older"
+msgstr "Älter"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/services/llm_store_service.js:0
+msgid "Open conversation"
+msgstr "Unterhaltung öffnen"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/services/llm_store_service.js:0
+msgid "Open latest conversation"
+msgstr "Neueste Unterhaltung öffnen"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_sidebar/llm_sidebar.js:0
+msgid "Permanently delete %s threads? This cannot be undone."
+msgstr ""
+"Möchten Sie %s Threads dauerhaft löschen? Dies kann nicht rückgängig gemacht"
+" werden."
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_sidebar/llm_sidebar.js:0
+msgid "Permanently delete this thread? This cannot be undone."
+msgstr ""
+"Möchten Sie diesen Thread dauerhaft löschen? Dies kann nicht rückgängig "
+"gemacht werden."
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_bulk_tag_dialog/llm_bulk_tag_dialog.js:0
+msgid "Pick or create at least one tag."
+msgstr "Wählen Sie mindestens ein Tag aus oder erstellen Sie eines."
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_thread_header/llm_thread_header.js:0
+msgid "Please enter a name for this conversation."
+msgstr "Bitte geben Sie einen Namen für diese Unterhaltung ein."
+
+#. module: llm_thread
+#. odoo-python
+#: code:addons/llm_thread/models/llm_thread.py:0
+msgid "Please install the llm_assistant module for actual AI generation."
+msgstr ""
+"Bitte installieren Sie das Modul llm_assistant für echte KI-Antworten."
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_chat_container/llm_chat_container.xml:0
+msgid "Previous message (user / AI answer)"
+msgstr "Vorherige Nachricht (Benutzer / KI-Antwort)"
+
+#. module: llm_thread
+#: model:ir.model.fields,field_description:llm_thread.field_llm_thread__provider_id
+msgid "Provider"
+msgstr "Anbieter"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/services/llm_store_service.js:0
+msgid "Record linked to conversation successfully."
+msgstr "Datensatz mit der Unterhaltung verknüpft."
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_related_record/llm_related_record.xml:0
+msgid "Record options"
+msgstr "Datensatzoptionen"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/services/llm_store_service.js:0
+msgid "Record unlinked from conversation successfully."
+msgstr "Verknüpfung des Datensatzes mit der Unterhaltung aufgehoben."
+
+#. module: llm_thread
+#: model:ir.model.fields,field_description:llm_thread.field_llm_thread__res_id
+msgid "Related Document ID"
+msgstr "Zugehörige Dokument-ID"
+
+#. module: llm_thread
+#: model:ir.model.fields,field_description:llm_thread.field_llm_thread__model
+msgid "Related Document Model"
+msgstr "Zugehöriges Dokumentmodell"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_bulk_tag_dialog/llm_bulk_tag_dialog.xml:0
+msgid "Remove"
+msgstr "Entfernen"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_bulk_tag_dialog/llm_bulk_tag_dialog.xml:0
+msgid "Remove tags"
+msgstr "Tags entfernen"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_bulk_tag_dialog/llm_bulk_tag_dialog.xml:0
+msgid "Remove tags from"
+msgstr "Tags entfernen von"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_thread_hud/llm_thread_hud.xml:0
+msgid "Reserved (output)"
+msgstr "Reserviert (Ausgabe)"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_tool_message/llm_tool_message.xml:0
+msgid "Result"
+msgstr "Ergebnis"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_thread_header/llm_thread_header.xml:0
+msgid "Save"
+msgstr "Speichern"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_sidebar/llm_sidebar.xml:0
+msgid "Search conversations…"
+msgstr "Unterhaltungen suchen…"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_sidebar/llm_sidebar.js:0
+msgid "Search encountered an error. Showing basic results."
+msgstr ""
+"Bei der Suche ist ein Fehler aufgetreten. Es werden grundlegende Ergebnisse "
+"angezeigt."
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_related_record/llm_record_picker_dialog.xml:0
+msgid "Search for records above"
+msgstr "Suchen Sie oben nach Datensätzen"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_thread_header/llm_thread_header.xml:0
+msgid "Search models..."
+msgstr "Modelle suchen…"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_related_record/llm_record_picker_dialog.xml:0
+msgid "Searching..."
+msgstr "Suche läuft…"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_thread_header/llm_thread_header.xml:0
+msgid "Select Model"
+msgstr "Modell auswählen"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_thread_header/llm_thread_header.xml:0
+msgid "Select Provider"
+msgstr "Anbieter auswählen"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_related_record/llm_record_picker_dialog.xml:0
+msgid "Select a record type..."
+msgstr "Datensatztyp auswählen…"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_sidebar/llm_sidebar.xml:0
+msgid "Select all visible"
+msgstr "Alle sichtbaren auswählen"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_sidebar/llm_sidebar.xml:0
+msgid "Select threads"
+msgstr "Threads auswählen"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_related_record/llm_record_picker_dialog.xml:0
+msgid "Selected Record"
+msgstr "Ausgewählter Datensatz"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_sidebar/llm_sidebar.xml:0
+msgid "Show archived"
+msgstr "Archivierte anzeigen"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_chat_container/llm_chat_container.xml:0
+msgid "Show conversations"
+msgstr "Unterhaltungen anzeigen"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_sidebar/llm_sidebar.xml:0
+msgid "Show expert threads"
+msgstr "Experten-Threads anzeigen"
+
+#. module: llm_thread
+#: model_terms:ir.actions.act_window,help:llm_thread.llm_thread_action
+msgid "Start a conversation with any of your configured LLM providers."
+msgstr ""
+"Starten Sie eine Unterhaltung mit einem Ihrer konfigurierten LLM-Anbieter."
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_sidebar/llm_sidebar.xml:0
+msgid "Start your first AI chat"
+msgstr "Starten Sie Ihren ersten KI-Chat"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/patches/composer_patch.xml:0
+msgid "Stop generation"
+msgstr "Generierung stoppen"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_thread_hud/llm_thread_hud.xml:0
+msgid "Summary"
+msgstr "Zusammenfassung"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/utils/llm_phase.js:0
+msgid "Synthesizing answer…"
+msgstr "Antwort wird erstellt …"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_thread_hud/llm_thread_hud.xml:0
+msgid "System + prompt"
+msgstr "System + Prompt"
+
+#. module: llm_thread
+#: model_terms:ir.ui.view,arch_db:llm_thread.llm_thread_tag_view_form
+#: model_terms:ir.ui.view,arch_db:llm_thread.llm_thread_view_search
+msgid "Tag"
+msgstr "Tag"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_sidebar/llm_sidebar.xml:0
+msgid "Tag selected"
+msgstr "Ausgewählte taggen"
+
+#. module: llm_thread
+#: model:ir.model.fields,field_description:llm_thread.field_llm_thread__tag_ids
+#: model_terms:ir.ui.view,arch_db:llm_thread.llm_thread_tag_view_list
+#: model_terms:ir.ui.view,arch_db:llm_thread.llm_thread_tag_view_search
+msgid "Tags"
+msgstr "Tags"
+
+#. module: llm_thread
+#: model:ir.model.fields,help:llm_thread.field_llm_thread__model
+msgid "Technical name of the related model"
+msgstr "Technische Bezeichnung des zugehörigen Modells"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/services/llm_store_service.js:0
+msgid "The AI run failed in “%s”"
+msgstr "Der KI-Lauf ist in „%s“ fehlgeschlagen"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/client_actions/llm_chat_client_action.js:0
+msgid ""
+"The requested conversation could not be found. Showing your recent "
+"conversations instead."
+msgstr ""
+"Die angeforderte Unterhaltung konnte nicht gefunden werden. Stattdessen "
+"werden Ihre letzten Unterhaltungen angezeigt."
+
+#. module: llm_thread
+#. odoo-python
+#: code:addons/llm_thread/models/llm_thread.py:0
+msgid "These files will be skipped."
+msgstr "Diese Dateien werden übersprungen."
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/patches/message_patch.js:0
+msgid "Thinking…"
+msgstr "Denkt nach …"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_sidebar/llm_sidebar.js:0
+msgid "This Week"
+msgstr "Diese Woche"
+
+#. module: llm_thread
+#. odoo-python
+#: code:addons/llm_thread/models/llm_thread.py:0
+msgid ""
+"This conversation is currently generating a response. Please wait for it to "
+"complete before sending another message."
+msgstr ""
+"Dieses Gespräch generiert gerade eine Antwort. Bitte warten Sie, bis die "
+"Antwort fertiggestellt ist, bevor Sie eine weitere Nachricht senden."
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/patches/message_patch.js:0
+msgid "Thought process"
+msgstr "Denkprozess"
+
+#. module: llm_thread
+#: model:ir.model.fields,field_description:llm_thread.field_llm_thread__attachment_count
+msgid "Thread Attachments"
+msgstr "Thread-Anhänge"
+
+#. module: llm_thread
+#: model:ir.model.fields,help:llm_thread.field_llm_thread__is_expert_subthread
+msgid ""
+"Thread created by an orchestration expert run. Hidden from the sidebar by "
+"default; reveal via the 'Show expert threads' toggle."
+msgstr ""
+"Von einem Experten-Lauf der Orchestrierung erstellter Thread. Standardmäßig "
+"in der Seitenleiste ausgeblendet; über den Schalter 'Experten-Threads "
+"anzeigen' einblenden."
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_thread_header/llm_thread_header.xml:0
+msgid "Thread name..."
+msgstr "Thread-Name…"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_chat_container/llm_chat_container.xml:0
+msgid "Thread settings"
+msgstr "Thread-Einstellungen"
+
+#. module: llm_thread
+#: model:ir.ui.menu,name:llm_thread.menu_llm_thread
+msgid "Threads"
+msgstr "Threads"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/utils/llm_phase.js:0
+msgid "Timed out"
+msgstr "Zeitüberschreitung"
+
+#. module: llm_thread
+#: model:ir.model.fields,field_description:llm_thread.field_llm_thread__name
+msgid "Title"
+msgstr "Titel"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_sidebar/llm_sidebar.js:0
+msgid "Today"
+msgstr "Heute"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/patches/message_patch.js:0
+msgid "Tool"
+msgstr "Tool"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_thread_hud/llm_thread_hud.xml:0
+msgid "Tool calls in this run"
+msgstr "Tool-Aufrufe in diesem Lauf"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_tool_message/llm_tool_message.xml:0
+msgid "Tool:"
+msgstr "Tool:"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_thread_header/llm_thread_header.xml:0
+msgid "Tools"
+msgstr "Tools"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/patches/message_patch.xml:0
+msgid "Tools Requested:"
+msgstr "Angeforderte Tools:"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_thread_hud/llm_thread_hud.xml:0
+msgid "Tools schema"
+msgstr "Tool-Schema"
+
+#. module: llm_thread
+#: model:ir.model.fields,help:llm_thread.field_llm_thread__tool_ids
+msgid "Tools that can be used by the LLM in this thread"
+msgstr "Tools, die das LLM in diesem Thread verwenden kann"
+
+#. module: llm_thread
+#: model:ir.model.fields,help:llm_thread.field_llm_thread__attachment_count
+msgid "Total number of attachments in this thread"
+msgstr "Gesamtanzahl der Anhänge in diesem Thread"
+
+#. module: llm_thread
+#: model:ir.model.fields,help:llm_thread.field_llm_thread_tag__color
+msgid "Transparent tags (color 0) are hidden in the sidebar."
+msgstr "Transparente Tags (Farbe 0) werden in der Seitenleiste ausgeblendet."
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_sidebar/llm_sidebar.xml:0
+msgid "Try a different search"
+msgstr "Versuchen Sie eine andere Suche"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_related_record/llm_record_picker_dialog.xml:0
+msgid "Type at least 2 characters"
+msgstr "Geben Sie mindestens 2 Zeichen ein"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_related_record/llm_record_picker_dialog.xml:0
+msgid "Type to search records... (min 2 characters)"
+msgstr "Zum Suchen von Datensätzen tippen … (mind. 2 Zeichen)"
+
+#. module: llm_thread
+#. odoo-python
+#: code:addons/llm_thread/models/llm_thread.py:0
+msgid ""
+"Unable to process your request due to a system conflict. Please wait a "
+"moment and try again."
+msgstr ""
+"Ihre Anfrage konnte wegen eines Systemkonflikts nicht verarbeitet werden. "
+"Bitte warten Sie einen Moment und versuchen Sie es erneut."
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_tool_message/llm_tool_message.js:0
+msgid "Unknown Tool"
+msgstr "Unbekanntes Tool"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_tool_message/llm_tool_message.js:0
+msgid "Unknown error"
+msgstr "Unbekannter Fehler"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_related_record/llm_related_record.js:0
+#: code:addons/llm_thread/static/src/components/llm_related_record/llm_related_record.xml:0
+msgid "Unlink Record"
+msgstr "Verknüpfung aufheben"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_related_record/llm_related_record.xml:0
+msgid "Unlink this record from the chat"
+msgstr "Verknüpfung dieses Datensatzes mit dem Chat aufheben"
+
+#. module: llm_thread
+#. odoo-python
+#: code:addons/llm_thread/models/llm_thread.py:0
+msgid "Unsupported file(s)"
+msgstr "Nicht unterstützte Datei(en)"
+
+#. module: llm_thread
+#: model_terms:ir.actions.act_window,help:llm_thread.llm_thread_tag_action
+msgid "Use tags to categorize your AI chat threads."
+msgstr "Verwenden Sie Tags, um Ihre KI-Chat-Threads zu kategorisieren."
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_thread_hud/llm_thread_hud.xml:0
+msgid "Used"
+msgstr "Verwendet"
+
+#. module: llm_thread
+#: model:ir.model,name:llm_thread.model_res_users
+#: model:ir.model.fields,field_description:llm_thread.field_llm_thread__user_id
+msgid "User"
+msgstr "Benutzer"
+
+#. module: llm_thread
+#: model:ir.model.fields,field_description:llm_thread.field_mail_mail__user_vote
+#: model:ir.model.fields,field_description:llm_thread.field_mail_message__user_vote
+msgid "User Vote"
+msgstr "Bewertung des Benutzers"
+
+#. module: llm_thread
+#: model:ir.model.fields,help:llm_thread.field_mail_mail__user_vote
+#: model:ir.model.fields,help:llm_thread.field_mail_message__user_vote
+msgid "Vote status given by the user. 0: No vote, 1: Upvoted, -1: Downvoted."
+msgstr "Bewertung durch den Benutzer. 0: keine, 1: positiv, -1: negativ."
+
+#. module: llm_thread
+#. odoo-python
+#: code:addons/llm_thread/models/mail_message.py:0
+msgid ""
+"Voting is only allowed on messages generated by the assistant or a tool."
+msgstr ""
+"Bewertungen sind nur für Nachrichten des Assistenten oder eines Tools "
+"möglich."
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_thread_hud/llm_thread_hud.xml:0
+msgid "Window"
+msgstr "Fenster"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/patches/message_patch.js:0
+msgid "Work steps"
+msgstr "Arbeitsschritte"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/patches/composer_patch.js:0
+msgid "Write a message..."
+msgstr "Nachricht schreiben …"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_sidebar/llm_sidebar.js:0
+msgid "Yesterday"
+msgstr "Gestern"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_sidebar/llm_sidebar.js:0
+msgid ""
+"You are about to permanently delete %s threads and all their messages. This "
+"CANNOT be undone. Are you absolutely sure?"
+msgstr ""
+"Sie sind dabei, %s Threads und alle zugehörigen Nachrichten dauerhaft zu "
+"löschen. Dies kann nicht rückgängig gemacht werden. Sind Sie absolut sicher?"
+
+#. module: llm_thread
+#. odoo-python
+#: code:addons/llm_thread/models/llm_thread.py:0
+msgid ""
+"Your request could not be processed. Please refresh the page and try again."
+msgstr ""
+"Ihre Anfrage konnte nicht verarbeitet werden. Bitte laden Sie die Seite neu "
+"und versuchen Sie es erneut."
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/services/llm_store_service.js:0
+msgid "conversation"
+msgstr "Unterhaltung"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_thread_hud/llm_thread_hud.xml:0
+msgid "error"
+msgstr "Fehler"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_thread_hud/llm_thread_hud.xml:0
+msgid "expert"
+msgstr "Experte"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_thread_hud/llm_thread_hud.xml:0
+msgid "monthly"
+msgstr "monatlich"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_thread_hud/llm_thread_hud.xml:0
+msgid "msgs)"
+msgstr "Nachr.)"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_thread_hud/llm_thread_hud.xml:0
+msgid "running"
+msgstr "laufend"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_thread_hud/llm_thread_hud.xml:0
+msgid "s"
+msgstr "s"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_sidebar/llm_sidebar.xml:0
+msgid "selected"
+msgstr "ausgewählt"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_bulk_tag_dialog/llm_bulk_tag_dialog.xml:0
+msgid ""
+"selected\n"
+"                conversation(s)."
+msgstr ""
+"ausgewählte\n"
+"                Unterhaltung(en)."
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_bulk_tag_dialog/llm_bulk_tag_dialog.xml:0
+msgid ""
+"selected\n"
+"                conversation(s). Existing tags will be kept."
+msgstr ""
+"ausgewählte\n"
+"                Unterhaltung(en). Vorhandene Tags bleiben erhalten."
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_thread_hud/llm_thread_hud.xml:0
+msgid "tokens"
+msgstr "Token"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/patches/message_patch.js:0
+msgid "tool"
+msgstr "Tool"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_thread_hud/llm_thread_hud.xml:0
+msgid "tool call"
+msgstr "Tool-Aufruf"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_thread_hud/llm_thread_hud.xml:0
+msgid "~ Estimated breakdown"
+msgstr "~ Geschätzte Aufschlüsselung"
