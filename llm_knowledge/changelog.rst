@@ -1,3 +1,12 @@
+18.0.1.5.2 (2026-11-05)
+-----------------------
+
+* [FIX] **Collection messages are translatable** — ten ``_(f"…")`` calls
+  (sync summary, reindex, embedding result, missing model, no records) could
+  never be translated (the runtime msgid was the formatted text). They use
+  named ``%(…)s`` placeholders now; the reindex templates keep ``{count}``.
+  Same English text.
+
 18.0.1.5.1 (2026-10-08)
 ------------------------
 

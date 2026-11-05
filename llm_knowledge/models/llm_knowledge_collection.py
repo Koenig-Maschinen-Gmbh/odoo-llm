@@ -340,7 +340,7 @@ class LLMKnowledgeCollection(models.Model):
                 # Validate model exists
                 if model_name not in self.env:
                     collection._post_styled_message(
-                        _(f"Model '{model_name}' not found. Skipping."),
+                        _("Model '%(model)s' not found. Skipping.", model=model_name),
                         message_type="warning",
                     )
                     continue
@@ -355,7 +355,8 @@ class LLMKnowledgeCollection(models.Model):
                 if not records:
                     collection._post_styled_message(
                         _(
-                            f"No records found for model '{domain_filter.model_id.name}' with given domain."
+                            "No records found for model '%(model)s' with given domain.",
+                            model=domain_filter.model_id.name,
                         ),
                         message_type="info",
                     )
@@ -433,9 +434,12 @@ class LLMKnowledgeCollection(models.Model):
             if created_count > 0 or linked_count > 0 or removed_count > 0:
                 collection._post_styled_message(
                     _(
-                        f"Synchronization complete: Created {created_count} new resources, "
-                        f"linked {linked_count} existing resources, "
-                        f"removed {removed_count} resources no longer matching domains."
+                        "Synchronization complete: Created %(created)s new resources, "
+                        "linked %(linked)s existing resources, "
+                        "removed %(removed)s resources no longer matching domains.",
+                        created=created_count,
+                        linked=linked_count,
+                        removed=removed_count,
                     ),
                     message_type="success",
                 )
@@ -470,7 +474,8 @@ class LLMKnowledgeCollection(models.Model):
                     # Mark resources for re-embedding
                     reset_count = collection._reset_ready_resources(
                         success_message=_(
-                            f"Reset {{count}} resources for re-embedding with model {collection.embedding_model_id.name}."
+                            "Reset {count} resources for re-embedding with model %(model)s.",
+                            model=collection.embedding_model_id.name,
                         )
                     )
                     if not reset_count:
@@ -480,14 +485,15 @@ class LLMKnowledgeCollection(models.Model):
 
                 except Exception as e:
                     collection._post_styled_message(
-                        _(f"Error reindexing collection: {str(e)}"),
+                        _("Error reindexing collection: %(error)s", error=str(e)),
                         message_type="error",
                     )
             else:
                 # For collections without a store, just reset resource states
                 reset_count = collection._reset_ready_resources(
                     success_message=_(
-                        f"Reset {{count}} resources for re-embedding with model {collection.embedding_model_id.name}."
+                        "Reset {count} resources for re-embedding with model %(model)s.",
+                        model=collection.embedding_model_id.name,
                     )
                 )
                 if not reset_count:
@@ -497,7 +503,9 @@ class LLMKnowledgeCollection(models.Model):
                 else:
                     collection._post_styled_message(
                         message=_(
-                            f"Reset {reset_count} resources for re-embedding with model {collection.embedding_model_id.name}."
+                            "Reset %(count)s resources for re-embedding with model %(model)s.",
+                            count=reset_count,
+                            model=collection.embedding_model_id.name,
                         ),
                         message_type="info",
                     )
@@ -726,7 +734,10 @@ class LLMKnowledgeCollection(models.Model):
             # Prepare message with resource details for clarity
             doc_count = len(fully_processed_resource_ids)
             msg = _(
-                f"Successfully embedded {processed_chunks_count} chunks from {doc_count} resources using {self.embedding_model_id.name}."
+                "Successfully embedded %(chunks)s chunks from %(docs)s resources using %(model)s.",
+                chunks=processed_chunks_count,
+                docs=doc_count,
+                model=self.embedding_model_id.name,
             )
 
             self._post_styled_message(msg, message_type="success")

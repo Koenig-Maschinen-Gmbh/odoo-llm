@@ -1,3 +1,10 @@
+18.0.1.41.1 (2026-11-05)
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+* [FIX] **"Unsupported file(s)" note is translatable** — its two labels sat
+  inside an f-string, which the POT export (babel) cannot see; they are
+  concatenated now. Same HTML.
+
 18.0.1.41.0 (2026-07-31)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 

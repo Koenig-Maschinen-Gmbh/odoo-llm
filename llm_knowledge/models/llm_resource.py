@@ -406,7 +406,8 @@ class LLMResource(models.Model):
             "params": {
                 "title": _("Reindexing"),
                 "message": _(
-                    f"Reset resource for re-embedding in {len(collections)} collections."
+                    "Reset resource for re-embedding in %(count)s collections.",
+                    count=len(collections),
                 ),
                 "type": "success",
             },
@@ -429,7 +430,8 @@ class LLMResource(models.Model):
             "params": {
                 "title": _("Reindexing"),
                 "message": _(
-                    f"Reindexing request submitted for {len(collections)} collections."
+                    "Reindexing request submitted for %(count)s collections.",
+                    count=len(collections),
                 ),
                 "type": "success",
                 "sticky": False,

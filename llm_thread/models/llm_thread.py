@@ -700,9 +700,11 @@ class LLMThread(models.Model):
 
         # Build HTML message
         error_html = (
-            f"<p>⚠️ <strong>{_('Unsupported file(s)')}</strong></p>"
-            f"<ul>{file_items}</ul>"
-            f"<p><em>{_('These files will be skipped.')}</em></p>"
+            "<p>⚠️ <strong>"
+            + str(_("Unsupported file(s)"))
+            + f"</strong></p><ul>{file_items}</ul><p><em>"
+            + str(_("These files will be skipped."))
+            + "</em></p>"
         )
 
         # Post as info message (excluded from LLM context)
