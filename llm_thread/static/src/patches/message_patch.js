@@ -386,6 +386,14 @@ patch(Message.prototype, {
             if (this.llmRole === "assistant" && this.props.message?.isPending) {
                 className += " o-llm-message-streaming";
             }
+            // §C live stream: a growing answer of a running run shows a
+            // typing caret (llm_md_body.scss) until the run ends.
+            if (
+                this.llmRole === "assistant" &&
+                this.llmStore?.isMessageLive(this.props.message?.id)
+            ) {
+                className += " o-llm-message-live";
+            }
 
             // P-CHAT M2 — hierarchy classes.
             if (this.isLLMError) {

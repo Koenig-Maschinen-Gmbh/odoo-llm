@@ -140,3 +140,63 @@ export function linkMessagesToThread({ thread, messageIds, getMessage }) {
 export function accumulateReasoningText(existing, chunk) {
     return (existing || "") + (chunk || "");
 }
+
+/** CSS class of the freshly streamed text (faded in by ``llm_md_body.scss``). */
+export const STREAM_NEW_CLASS = "o-llm-stream-new";
+
+const TABLE_STRUCTURE_TAGS = new Set(["TABLE", "THEAD", "TBODY", "TFOOT", "TR"]);
+
+/**
+ * Live stream (koenig_ai TRACKER 2026-11-12 §C): wrap ONLY the text that is new
+ * in ``nextHtml`` compared to ``prevHtml`` in ``span.o-llm-stream-new`` so the
+ * stylesheet can fade it in. The text that was already visible stays plain —
+ * the previous update's spans are dropped (the server body never contains
+ * them), so earlier text never re-animates when the body is re-rendered.
+ *
+ * The comparison is by visible text length: a streamed answer only grows at
+ * its end. A body that did not grow (final cleanup, linkify, shorter final
+ * text) is returned unchanged.
+ *
+ * @param {String} prevHtml body currently shown (may contain old fade spans)
+ * @param {String} nextHtml incoming body from the server
+ * @returns {String} ``nextHtml`` with the new tail wrapped
+ */
+export function wrapStreamDelta(prevHtml, nextHtml) {
+    const next = String(nextHtml || "");
+    const parser = new DOMParser();
+    // Inert parsing for BOTH bodies (judge F9: ``innerHTML`` on a live
+    // element would start image loads / handlers for the previous body).
+    const prevLen = parser.parseFromString(`<div>${prevHtml || ""}</div>`, "text/html").body
+        .textContent.length;
+    const doc = parser.parseFromString(`<div>${next}</div>`, "text/html");
+    const root = doc.body.firstElementChild;
+    if (!root || root.textContent.length <= prevLen) {
+        return next;
+    }
+    const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const textNodes = [];
+    while (walker.nextNode()) {
+        textNodes.push(walker.currentNode);
+    }
+    let seen = 0;
+    for (const node of textNodes) {
+        const len = node.data.length;
+        const start = Math.max(0, prevLen - seen);
+        seen += len;
+        if (start >= len || !len) {
+            continue;
+        }
+        // Judge F9: a span directly inside table structure is invalid DOM
+        // (the browser hoists it in front of the table) — whitespace there
+        // carries no visible text anyway.
+        if (TABLE_STRUCTURE_TAGS.has(node.parentNode?.nodeName) && !node.data.trim()) {
+            continue;
+        }
+        const target = start > 0 ? node.splitText(start) : node;
+        const span = doc.createElement("span");
+        span.className = STREAM_NEW_CLASS;
+        target.parentNode.insertBefore(span, target);
+        span.appendChild(target);
+    }
+    return root.innerHTML;
+}

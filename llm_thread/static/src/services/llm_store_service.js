@@ -6,7 +6,11 @@ import {
     buildTransientStatusMessage,
     linkMessagesToThread,
     removeOptimisticMessageFromThread,
+    wrapStreamDelta,
 } from "../utils/llm_thread_messages";
+
+/** Terminal run states (a run in one of them is over). */
+const TERMINAL_RUN_STATES = new Set(["done", "failed", "cancelled", "killed", "timed_out"]);
 import { getVisibleRunSummary } from "../utils/llm_phase";
 import { Deferred } from "@web/core/utils/concurrency";
 import { _t } from "@web/core/l10n/translation";
@@ -105,6 +109,21 @@ export const llmStoreService = {
             // active reasoning target; cleared on stream stop / run_done so
             // the block auto-collapses when the run finishes.
             activeReasoningMessageId: null,
+
+            // Live stream (koenig_ai TRACKER 2026-11-12 §C): ids of assistant
+            // messages that are still growing in a running run → the message
+            // shows a typing caret. messageId → threadId; cleared when the
+            // run ends.
+            liveMessages: {},
+
+            // Liveness watchdog (never-silent, §C): a running run that sends
+            // no event for this long is reconciled through the registered
+            // live-status provider instead of waiting silently for the 60 s
+            // safety-net poll.
+            LIVENESS_QUIET_MS: 12000,
+            _lastEventAt: {},
+            _livenessTimers: {},
+            _liveStatusProvider: null,
 
             // Computed properties - using mailStore as source of truth
             get activeLLMThread() {
@@ -1113,6 +1132,8 @@ export const llmStoreService = {
                 // They are reset on run_started and frozen into lastRunSummary
                 // on run_done (auto-dismissed after 30s).
                 const current = this.getThreadRunState(threadId) || {};
+                // §C liveness: every run event proves the run is alive.
+                this._touchLiveness(threadId);
                 switch (normalizedEvent) {
                     case "run_started":
                         this.setThreadRunState(threadId, {
@@ -1281,12 +1302,143 @@ export const llmStoreService = {
                 }
             },
 
+            // ------------------------------------------------------------------
+            // Live stream + liveness watchdog (koenig_ai TRACKER 2026-11-12 §C)
+            // ------------------------------------------------------------------
+
+            /** True while ``messageId`` is a growing answer of a running run. */
+            isMessageLive(messageId) {
+                return Boolean(messageId && this.liveMessages[messageId]);
+            },
+
+            _markLive(threadId, messageId) {
+                if (messageId && !this.liveMessages[messageId]) {
+                    this.liveMessages[messageId] = threadId;
+                }
+            },
+
+            _clearLive(threadId) {
+                for (const [messageId, tid] of Object.entries(this.liveMessages)) {
+                    if (tid === threadId) {
+                        delete this.liveMessages[messageId];
+                    }
+                }
+            },
+
+            /**
+             * Register how to read a run's live status (the addon that owns
+             * the run model does this — the fork stays backend-agnostic).
+             * ``provider(threadId, runState)`` resolves to
+             * ``{state, label, run_id?, notice_message_id?}`` or null.
+             */
+            registerLiveStatusProvider(provider) {
+                this._liveStatusProvider = provider || null;
+            },
+
+            /** Note that an event for ``threadId`` arrived; (re)arm the watchdog. */
+            _touchLiveness(threadId) {
+                if (!threadId) {
+                    return;
+                }
+                this._lastEventAt[threadId] = Date.now();
+                this._armLiveness(threadId);
+            },
+
+            _armLiveness(threadId, delay = this.LIVENESS_QUIET_MS) {
+                if (this._livenessTimers[threadId]) {
+                    return;
+                }
+                this._livenessTimers[threadId] = browser.setTimeout(() => {
+                    delete this._livenessTimers[threadId];
+                    this._checkLiveness(threadId);
+                }, delay);
+            },
+
+            _disarmLiveness(threadId) {
+                const timer = this._livenessTimers[threadId];
+                if (timer) {
+                    browser.clearTimeout(timer);
+                    delete this._livenessTimers[threadId];
+                }
+            },
+
+            /**
+             * The run has been quiet for ``LIVENESS_QUIET_MS``: ask the server.
+             * A terminal state is applied through the normal event handler
+             * (state, cleanup, message reload — the visible notice the server
+             * posted then appears); a still-running run gets a "still working"
+             * label and the watchdog re-arms. Never throws.
+             */
+            async _checkLiveness(threadId) {
+                const runState = this.getThreadRunState(threadId);
+                if (!runState || !["running", "pending"].includes(runState.state)) {
+                    return;
+                }
+                const quietFor = Date.now() - (this._lastEventAt[threadId] || 0);
+                if (quietFor < this.LIVENESS_QUIET_MS) {
+                    this._armLiveness(threadId, this.LIVENESS_QUIET_MS - quietFor);
+                    return;
+                }
+                if (!this._liveStatusProvider) {
+                    return;
+                }
+                let status = null;
+                try {
+                    status = await this._liveStatusProvider(threadId, runState);
+                } catch (error) {
+                    console.warn("[llm.store] live status check failed:", error);
+                }
+                const current = this.getThreadRunState(threadId);
+                if (!current || !["running", "pending"].includes(current.state)) {
+                    return; // an event resolved the run meanwhile
+                }
+                if (status && TERMINAL_RUN_STATES.has(status.state)) {
+                    this._handleOrchestrationBusEvent(threadId, {
+                        event: `run_${status.state}`,
+                        run_id: status.run_id || current.run_id,
+                        message: status.label,
+                    });
+                    return;
+                }
+                if (status && status.state === "paused") {
+                    // Judge F7: a lost ``run_paused`` event — apply it (the
+                    // run waits for the user, not for the server) and stop
+                    // polling; the next run event re-arms the watchdog.
+                    this._handleOrchestrationBusEvent(threadId, {
+                        event: "run_paused",
+                        run_id: status.run_id || current.run_id,
+                        message: status.label,
+                    });
+                    this._disarmLiveness(threadId);
+                    return;
+                }
+                if (status) {
+                    // The server's own progress label tells the user what
+                    // the quiet run is doing right now.
+                    this.setThreadRunState(threadId, {
+                        state: status.state === "pending" ? "pending" : "running",
+                        label: status.label || current.label,
+                    });
+                }
+                this._lastEventAt[threadId] = Date.now();
+                this._armLiveness(threadId);
+            },
+
             setThreadRunState(threadId, vals) {
                 if (!threadId) {
                     return;
                 }
                 const prev = this.threadRunState[threadId] || {};
                 const next = { ...prev, ...vals };
+                if (vals && TERMINAL_RUN_STATES.has(vals.state)) {
+                    this._clearLive(threadId);
+                    this._disarmLiveness(threadId);
+                } else if (vals && ["running", "pending"].includes(vals.state)) {
+                    if (!["running", "pending"].includes(prev.state)) {
+                        this._lastEventAt[threadId] = Date.now();
+                    }
+                    this._armLiveness(threadId);
+                }
                 if (
                     vals &&
                     (vals.state === "done" ||
@@ -1730,6 +1882,29 @@ export const llmStoreService = {
                     payload.data = { ...payload.data, "mail.message": filtered };
                 }
             }
+            // §C live stream: while the run is active, a growing answer gets
+            // its new tail wrapped for the fade-in and is marked live (caret).
+            if (threadId) {
+                llmStore._touchLiveness(threadId);
+                const runActive = ["running", "pending"].includes(
+                    llmStore.getThreadRunState(threadId)?.state
+                );
+                for (const m of runActive ? payload.data["mail.message"] || [] : []) {
+                    if (
+                        m.llm_role !== "assistant" ||
+                        m.message_type === "notification" ||
+                        m.is_error ||
+                        typeof m.body !== "string"
+                    ) {
+                        continue;
+                    }
+                    const existing = mailStore.Message.get(m.id);
+                    if (existing?.body) {
+                        m.body = wrapStreamDelta(String(existing.body), m.body);
+                    }
+                    llmStore._markLive(threadId, m.id);
+                }
+            }
             // Insert should always be done before any other operation (OCB
             // invariant: awaiting before insertion could overwrite newer
             // state from more recent notifications).
@@ -1761,7 +1936,15 @@ export const llmStoreService = {
                 let hasAssistant = false;
                 let toolDelta = 0;
                 for (const m of messages) {
-                    if (m.llm_role === "assistant" && m.message_type !== "notification") {
+                    // Only a final-answer candidate (no tool calls) means the
+                    // answer is being written; an intermediate tool-calling
+                    // turn is still gathering (§C: the HUD said "writing the
+                    // answer" 20 s before the answer started).
+                    if (
+                        m.llm_role === "assistant" &&
+                        m.message_type !== "notification" &&
+                        !m.body_json?.tool_calls?.length
+                    ) {
                         hasAssistant = true;
                     }
                     if (m.llm_role === "tool") {
@@ -1789,6 +1972,10 @@ export const llmStoreService = {
         bus_service.subscribe("llm.thread/reasoning_chunk", (payload) => {
             if (!payload || typeof payload.message_id !== "number") {
                 return;
+            }
+            const reasoningMsg = mailStore.Message.get(payload.message_id);
+            if (reasoningMsg?.res_id) {
+                llmStore._touchLiveness(reasoningMsg.res_id);
             }
             llmStore._accumulateReasoning(payload.message_id, payload.reasoning);
         });

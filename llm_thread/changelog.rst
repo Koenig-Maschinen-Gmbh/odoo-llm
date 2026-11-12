@@ -1,3 +1,24 @@
+18.0.1.42.0 (2026-11-12)
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+* [IMP] **Fluid live answers** (König): newly streamed text fades in — only
+  the new part (``wrapStreamDelta``), earlier text never re-animates — and a
+  growing answer shows a typing caret until its run ends
+  (``llmStore.isMessageLive``, ``o-llm-message-live``). Respects
+  ``prefers-reduced-motion``.
+* [ADD] **Liveness watchdog**: a running run that sends no event for 12 s is
+  reconciled through a registered live-status provider
+  (``registerLiveStatusProvider``) — a finished or failed run is applied at
+  once (with its message reload) instead of after the 60 s safety-net poll.
+* [FIX] The HUD elapsed timer froze at 00:00 when the run started after the
+  HUD mounted; it restarts whenever a run becomes active.
+* [FIX] The HUD said "writing the answer" as soon as any assistant turn
+  arrived, also tool-calling turns; now only for a final-answer candidate.
+* [FIX] Review round 1: the watchdog applies a lost "paused" state instead of
+  showing the run as running; the fade wrapper parses both bodies inertly and
+  never puts a span directly into table structure.
+* Hoot suite ``llm_live_stream.test.js`` (10 tests).
+
 18.0.1.41.2 (2026-11-05)
 ~~~~~~~~~~~~~~~~~~~~~~~~
 

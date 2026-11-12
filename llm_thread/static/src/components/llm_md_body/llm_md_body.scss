@@ -52,6 +52,26 @@
         padding: 4px 14px;
     }
 
+    // §C live stream (2026-11-12): newly streamed text fades in (only the
+    // delta carries the span — earlier text never re-animates) and a growing
+    // answer ends in a soft typing caret until its run finishes.
+    .o-llm-stream-new {
+        animation: o-llm-stream-fade-in 0.35s ease-out both;
+    }
+    &.o-llm-message-live .o-mail-Message-body > :last-child::after,
+    &.o-llm-message-live .o-mail-Message-body:not(:has(> *))::after {
+        content: "";
+        display: inline-block;
+        width: 0.5em;
+        height: 1em;
+        margin-left: 2px;
+        vertical-align: text-bottom;
+        border-radius: 2px;
+        background-color: var(--bs-primary, #0767e4);
+        opacity: 0.6;
+        animation: o-llm-caret-blink 1s steps(2, start) infinite;
+    }
+
     // P-UX Issue 4 — tool/intermediate (step) messages: light grey, smaller,
     // no bubble, to distinguish from the final answer + the user question.
     // (Collapsed steps hide their body entirely via llm_steps.scss; this
@@ -245,5 +265,26 @@
             color: #714B67;
             text-decoration: underline;
         }
+    }
+}
+// §C live stream keyframes (respect reduced-motion users).
+@keyframes o-llm-stream-fade-in {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes o-llm-caret-blink {
+    to {
+        visibility: hidden;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .o-llm-stream-new {
+        animation: none;
     }
 }

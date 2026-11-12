@@ -32,7 +32,7 @@ Use cases include customer support automation, data analysis, training assistanc
 Contact: support@apexive.com
     """,
     "category": "Productivity, Discuss",
-    "version": "18.0.1.41.2",
+    "version": "18.0.1.42.0",
     "depends": ["base", "mail", "web", "llm", "llm_tool"],
     "author": "Apexive Solutions LLC",
     "website": "https://github.com/apexive/odoo-llm",
@@ -133,6 +133,9 @@ Contact: support@apexive.com
             # 2026-07-30 — AI/Wiki switcher: pure close-helper contract (the
             # patch itself is loaded via web.assets_backend on the test page).
             "llm_thread/static/tests/llm_chatter_switcher.test.js",
+            # koenig_ai 2026-11-12 §C — live stream: delta fade wrapper, live
+            # answer marking, liveness watchdog (store loaded via assets_backend).
+            "llm_thread/static/tests/llm_live_stream.test.js",
         ],
     },
     "images": [

@@ -7,6 +7,7 @@ import {
     onWillUnmount,
     onWillUpdateProps,
     status,
+    useEffect,
     useState,
 } from "@odoo/owl";
 import { useService } from "@web/core/utils/hooks";
@@ -75,6 +76,18 @@ export class LLMThreadHud extends Component {
         // chip is showing; stops when idle. Same pattern as LLMSidebar.
         onMounted(() => this._maybeStartTick());
         onWillUnmount(() => this._maybeStopTick());
+        // §C (2026-11-12): the tick stopped itself when the HUD mounted
+        // before the run started and never restarted — the elapsed counter
+        // froze at 00:00 for the whole "analyzing" phase (measured 11 s).
+        // Restart it whenever the run becomes active.
+        useEffect(
+            (runState) => {
+                if (runState === "running" || runState === "pending") {
+                    this._maybeStartTick();
+                }
+            },
+            () => [this.llmStore.getThreadRunState(this.props.threadId)?.state]
+        );
     }
 
     /**
