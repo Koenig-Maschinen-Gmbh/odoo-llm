@@ -638,12 +638,25 @@ class LLMThread(models.Model):
             source="consent",
         )
 
+    #: Droppable fragments that carry THIS turn's context (the conversation
+    #: summary, the record the thread is anchored to, the user's memory) —
+    #: dropped by the token budget only after every generic droppable hint.
+    _PROMPT_TURN_CONTEXT_SOURCES = ("summary", "anchor", "memory")
+
     def _apply_token_budget(self, fragments):
-        """Drop droppable fragments in reverse sequence order when over cap (R4).
+        """Drop droppable fragments when over cap (R4).
 
         The cap is configurable via ICP ``llm_assistant.prompt_token_budget``
-        (default 8000 tokens ≈ 32000 chars). Fragments with ``droppable=False``
+        (default 12000 tokens ≈ 48000 chars). Fragments with ``droppable=False``
         (guardrails, brief, persona, consent) are NEVER dropped.
+
+        Drop order (KOENIG 2026-11-12): generic droppable hints first (highest
+        sequence first), the turn-context fragments
+        (``_PROMPT_TURN_CONTEXT_SOURCES``) last (highest sequence first).
+        Before, the highest sequence always went first, so the user's memory
+        (70), the record anchor (80) and the summary (90) were dropped before
+        any generic hint — in the full AI install the memory block vanished
+        silently (≈ 32.7k chars of fragments vs the old 32k default cap).
 
         Uses a chars//4 token estimate (``_koenig_tokens_from_chars`` when
         available from koenig_ai_core; falls back to the same formula).
@@ -656,21 +669,20 @@ class LLMThread(models.Model):
                 .sudo()
                 .get_param("llm_assistant.prompt_token_budget")
             )
-            cap_tokens = int(cap_str) if cap_str else 8000
+            cap_tokens = int(cap_str) if cap_str else 12000
         except Exception:
-            cap_tokens = 8000
+            cap_tokens = 12000
         cap_chars = cap_tokens * 4
 
         total_chars = sum(len(f.content or "") for f in fragments)
         if total_chars <= cap_chars:
             return fragments
 
-        # Drop droppable fragments in reverse sequence order (highest first).
+        turn_context = set(self._PROMPT_TURN_CONTEXT_SOURCES)
         result = list(fragments)
         for frag in sorted(
             [f for f in result if f.droppable],
-            key=lambda f: f.sequence,
-            reverse=True,
+            key=lambda f: (f.source in turn_context, -f.sequence),
         ):
             if total_chars <= cap_chars:
                 break
