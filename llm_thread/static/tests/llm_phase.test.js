@@ -9,6 +9,7 @@ import {
     getVisibleRunSummary,
     lastToolStep,
     PHASE_LABELS,
+    runJustEnded,
     toolStepTitle,
 } from "../src/utils/llm_phase";
 
@@ -376,5 +377,23 @@ describe("lastToolStep", () => {
         expect(lastToolStep([{ id: 5, llm_role: "assistant" }])).toBe(null);
         expect(lastToolStep([])).toBe(null);
         expect(lastToolStep(null)).toBe(null);
+    });
+});
+
+describe("runJustEnded (HUD stats refresh, browser check 2026-11-12)", () => {
+    // The HUD loaded its thread stats (model, tokens, cost, context) only on
+    // mount / thread switch, so they stayed stale after every run.
+    test("an active run that ends triggers a refresh", () => {
+        expect(runJustEnded("running", "done")).toBe(true);
+        expect(runJustEnded("running", "failed")).toBe(true);
+        expect(runJustEnded("pending", "cancelled")).toBe(true);
+        expect(runJustEnded("running", undefined)).toBe(true);
+    });
+    test("no refresh while idle or still active", () => {
+        expect(runJustEnded(undefined, "done")).toBe(false);
+        expect(runJustEnded("done", "done")).toBe(false);
+        expect(runJustEnded("pending", "running")).toBe(false);
+        expect(runJustEnded("running", "running")).toBe(false);
+        expect(runJustEnded(undefined, undefined)).toBe(false);
     });
 });

@@ -142,6 +142,22 @@ export function getRunHealth(threadRunState) {
 }
 
 /**
+ * True when a thread's run went from active (pending/running) to anything
+ * else (done, failed, cancelled, cleared). The HUD reloads its thread stats
+ * (model, tokens, cost, context) at that moment — before, it loaded them
+ * only on mount / thread switch and showed stale values after every run
+ * (browser check 2026-11-12).
+ *
+ * @param {string|undefined} previousState - The run state seen last.
+ * @param {string|undefined} nextState - The current run state.
+ * @returns {boolean}
+ */
+export function runJustEnded(previousState, nextState) {
+    const isActive = (state) => state === "running" || state === "pending";
+    return isActive(previousState) && !isActive(nextState);
+}
+
+/**
  * Check if the run-summary should be visible (30s auto-dismiss).
  *
  * @param {Object} threadRunState - The thread's run state object.

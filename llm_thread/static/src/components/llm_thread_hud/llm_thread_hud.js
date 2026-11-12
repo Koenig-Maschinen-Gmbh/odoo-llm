@@ -14,6 +14,7 @@ import {
     formatRunSummary,
     getPhaseLabel,
     getRunHealth,
+    runJustEnded,
     toolStepTitle,
 } from "../../utils/llm_phase";
 import { _t } from "@web/core/l10n/translation";
@@ -86,11 +87,19 @@ export class LLMThreadHud extends Component {
         // before the run started and never restarted — the elapsed counter
         // froze at 00:00 for the whole "analyzing" phase (measured 11 s).
         // Restart it whenever the run becomes active.
+        // Reload the thread stats when a run ends: tokens, cost, context
+        // and model change with every run (browser check 2026-11-12: the
+        // HUD kept the values from before the run).
+        this._lastRunState = undefined;
         useEffect(
             (runState) => {
                 if (runState === "running" || runState === "pending") {
                     this._maybeStartTick();
                 }
+                if (runJustEnded(this._lastRunState, runState)) {
+                    this._loadStats();
+                }
+                this._lastRunState = runState;
             },
             () => [this.llmStore.getThreadRunState(this.props.threadId)?.state]
         );
@@ -137,6 +146,13 @@ export class LLMThreadHud extends Component {
             this.state.stats = null;
             this._lastLoadedThreadId = null;
             return;
+        }
+        if (this._lastLoadedThreadId !== threadId) {
+            // Another thread: never show the previous thread's numbers while
+            // (or if) this thread's stats load.
+            this.state.stats = null;
+            this.state.contextStats = null;
+            this._lastRunState = undefined;
         }
         this._lastLoadedThreadId = threadId;
         this.state.loading = true;

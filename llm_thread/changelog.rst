@@ -1,3 +1,14 @@
+18.0.1.44.0 (2026-11-12)
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+* [FIX] **HUD stats stay current** (König browser check): the thread HUD
+  (model, tokens, cost, context) reloads its stats when a run ends
+  (``runJustEnded`` in ``utils/llm_phase.js``) and clears them when the thread
+  changes, so it never shows the previous thread's or pre-run numbers.
+* [FIX] Run-health labels use whole translatable phrases ("tool call" /
+  "tool calls", "expert running" / "experts running", "error" / "errors")
+  instead of appending an "s" — the German UI showed "4 Tool-Aufrufs".
+
 18.0.1.43.0 (2026-11-12)
 ~~~~~~~~~~~~~~~~~~~~~~~~
 

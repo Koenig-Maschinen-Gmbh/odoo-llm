@@ -40,7 +40,7 @@
             >
                 <i class="fa fa-circle o-llm-hud-pulse text-primary" />
                 <t t-out="runHealth.experts" />
-                expert<t t-if="runHealth.experts !== 1">s</t> running
+                <t t-if="runHealth.experts === 1">expert running</t><t t-else="">experts running</t>
             </span>
             <span
                 t-if="runHealth.tools"
@@ -49,7 +49,7 @@
             >
                 <i class="fa fa-wrench" />
                 <t t-out="runHealth.tools" />
-                tool call<t t-if="runHealth.tools !== 1">s</t>
+                <t t-if="runHealth.tools === 1">tool call</t><t t-else="">tool calls</t>
             </span>
             <span
                 t-if="runHealth.errors"
@@ -58,7 +58,7 @@
             >
                 <i class="fa fa-exclamation-triangle" />
                 <t t-out="runHealth.errors" />
-                error<t t-if="runHealth.errors !== 1">s</t>
+                <t t-if="runHealth.errors === 1">error</t><t t-else="">errors</t>
             </span>
 
             <!-- UI-09 H2 — Run-summary chip (auto-dismisses after 30s) -->
