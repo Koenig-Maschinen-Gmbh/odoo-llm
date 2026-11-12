@@ -75,7 +75,10 @@ export class LLMThreadHud extends Component {
         // re-render → onWillUpdateProps → stats RPC → …
         onWillUpdateProps((nextProps) => {
             if (nextProps.threadId !== this._lastLoadedThreadId) {
-                this._loadStats();
+                // Pass the NEXT id: ``this.props`` is still the old one inside
+                // this hook (browser re-check 2026-11-12: a new thread showed
+                // the previous thread's tokens/€ until its first run ended).
+                this._loadStats(nextProps.threadId);
             }
         });
         // UI-09 H1/H2 — on-demand tick for the live elapsed counter + the
@@ -140,8 +143,7 @@ export class LLMThreadHud extends Component {
         }
     }
 
-    async _loadStats() {
-        const threadId = this.props.threadId;
+    async _loadStats(threadId = this.props.threadId) {
         if (!threadId) {
             this.state.stats = null;
             this._lastLoadedThreadId = null;
@@ -169,7 +171,7 @@ export class LLMThreadHud extends Component {
             // Staleness guard: if the thread changed during the RPC,
             // discard the result (the new thread's _loadStats is already
             // in flight via onWillUpdateProps).
-            if (this.props.threadId !== threadId) {
+            if (this._lastLoadedThreadId !== threadId) {
                 return;
             }
             this.state.stats = stats;
@@ -179,7 +181,7 @@ export class LLMThreadHud extends Component {
             // context segment simply hides.
             try {
                 const ctxStats = await this.orm.call("llm.thread", "get_context_stats", [threadId]);
-                if (status(this) === "destroyed" || this.props.threadId !== threadId) {
+                if (status(this) === "destroyed" || this._lastLoadedThreadId !== threadId) {
                     return;
                 }
                 this.state.contextStats = ctxStats;

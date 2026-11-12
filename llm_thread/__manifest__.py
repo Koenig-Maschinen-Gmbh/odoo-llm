@@ -32,7 +32,7 @@ Use cases include customer support automation, data analysis, training assistanc
 Contact: support@apexive.com
     """,
     "category": "Productivity, Discuss",
-    "version": "18.0.1.44.0",
+    "version": "18.0.1.44.1",
     "depends": ["base", "mail", "web", "llm", "llm_tool"],
     "author": "Apexive Solutions LLC",
     "website": "https://github.com/apexive/odoo-llm",
@@ -136,6 +136,9 @@ Contact: support@apexive.com
             # koenig_ai 2026-11-12 §C — live stream: delta fade wrapper, live
             # answer marking, liveness watchdog (store loaded via assets_backend).
             "llm_thread/static/tests/llm_live_stream.test.js",
+            # 2026-11-12 browser re-check — HUD stats load the NEXT thread on a
+            # switch (component loaded via web.assets_backend on the test page).
+            "llm_thread/static/tests/llm_thread_hud_stats.test.js",
         ],
     },
     "images": [

@@ -1,3 +1,13 @@
+18.0.1.44.1 (2026-11-12)
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+* [FIX] **HUD stats on a thread switch** (König browser re-check, thread
+  1999): a new thread showed the previous thread's tokens, context and €
+  until its first run ended — ``onWillUpdateProps`` called ``_loadStats()``,
+  which read ``this.props.threadId``, still the old id inside that hook. The
+  hook now passes ``nextProps.threadId``; the staleness guard compares with
+  the last requested id. Hoot ``llm_thread_hud_stats.test.js``.
+
 18.0.1.44.0 (2026-11-12)
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
