@@ -1,3 +1,13 @@
+18.0.1.8.0 (2026-11-12)
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+* [KOENIG][IMP] ``_openai_extract_usage`` keeps prompt-cache usage:
+  ``prompt_tokens_details.cached_tokens`` → ``cached_tokens`` and a
+  non-zero ``created_cache_tokens`` (Scaleway DeepSeek) →
+  ``cache_write_tokens``; null details keep the previous dict.
+  Consumed by koenig_ai_core (trace ``usage_cached_input``).
+  Test ``test_usage_cached_tokens``.
+
 18.0.1.7.1 (2026-07-31)
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
