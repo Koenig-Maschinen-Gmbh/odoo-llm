@@ -3,14 +3,16 @@ import json
 import logging
 import uuid
 
-from openai import OpenAI
+import httpx
+from openai import DefaultHttpxClient, OpenAI
 
 from odoo import api, models
 from odoo.exceptions import UserError
 
-from odoo.addons.llm.tools.deadline import check_deadline
+from odoo.addons.llm.tools.deadline import LLM_REQUEST_DEADLINE_KEY, check_deadline
 
 from ..utils.openai_message_validator import OpenAIMessageValidator
+from .deadline_transport import DeadlineTransport
 
 _logger = logging.getLogger(__name__)
 
@@ -51,20 +53,36 @@ class LLMProvider(models.Model):
         attempts is not budgeted). An expired deadline raises
         ``LLMDeadlineExceeded`` before any request. Origin: run #3026 stayed
         "running" 15 min past its master timeout on a stalled stream.
+
+        E3 (2026-11-12): timeouts are per operation, so a stream that
+        trickles keep-alive bytes is not bounded by them (run 3179: 47 min).
+        With a deadline the HTTP transport is wrapped in
+        ``DeadlineTransport``, which ends the response body at the deadline.
         """
         icp = self.env["ir.config_parameter"].sudo()
         timeout = float(icp.get_param("llm_openai.timeout", 60.0))
         max_retries = int(icp.get_param("llm_openai.max_retries", 3))
         remaining = check_deadline(self.env, what=f"{self.name} request")
+        client_kwargs = {}
         if remaining is not None:
             timeout = min(timeout, remaining)
             max_retries = max(0, min(max_retries, int(remaining // timeout) - 1))
+            deadline = float(self.env.context[LLM_REQUEST_DEADLINE_KEY])
+            client_kwargs["http_client"] = DefaultHttpxClient(
+                transport=DeadlineTransport(self._openai_http_transport(), deadline)
+            )
         return OpenAI(
             api_key=self.api_key,
             base_url=self.api_base or None,
             timeout=timeout,
             max_retries=max_retries,
+            **client_kwargs,
         )
+
+    def _openai_http_transport(self):
+        """The real HTTP transport wrapped by the deadline transport (httpx
+        default; separate method so an extension can supply its own)."""
+        return httpx.HTTPTransport()
 
     def openai_normalize_prepend_messages(self, prepend_messages):
         """Normalize prepend_messages for OpenAI format.

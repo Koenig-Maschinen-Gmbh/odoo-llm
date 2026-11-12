@@ -7,6 +7,10 @@ raises ``LLMDeadlineExceeded`` before any request. Without the key the client
 keeps the ``llm_openai.timeout`` / ``llm_openai.max_retries`` settings.
 """
 
+import json
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest.mock import patch
 
 import httpx
@@ -87,3 +91,107 @@ class TestOpenAIRequestDeadline(TransactionCase):
                 model="m", messages=[{"role": "user", "content": "hi"}]
             )
         self.assertEqual(len(attempts), 1)
+
+
+class _TrickleHandler(BaseHTTPRequestHandler):
+    """Chat-completions endpoint that keeps the connection alive with SSE
+    comment lines (no events) for ``TRICKLE_S`` seconds, then answers."""
+
+    TRICKLE_S = 2.0
+    STEP_S = 0.1
+
+    def do_POST(self):  # noqa: N802 — http.server API
+        self.rfile.read(int(self.headers.get("Content-Length") or 0))
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        self.end_headers()
+        end = time.monotonic() + self.TRICKLE_S
+        try:
+            while time.monotonic() < end:
+                self.wfile.write(b": keep-alive\n\n")
+                self.wfile.flush()
+                time.sleep(self.STEP_S)
+            chunk = {
+                "id": "c1",
+                "object": "chat.completion.chunk",
+                "created": 0,
+                "model": "m",
+                "choices": [
+                    {
+                        "index": 0,
+                        "delta": {"content": "late answer"},
+                        "finish_reason": "stop",
+                    }
+                ],
+            }
+            self.wfile.write(
+                b"data: " + json.dumps(chunk).encode() + b"\n\ndata: [DONE]\n\n"
+            )
+            self.wfile.flush()
+        except (BrokenPipeError, ConnectionResetError):
+            pass  # the client closed the stream at its deadline
+
+    def log_message(self, *args):
+        pass
+
+
+@tagged("post_install", "-at_install")
+class TestOpenAIStreamWallClock(TransactionCase):
+    """E3 (2026-11-12, lead finding on run 3228): a provider that trickles
+    keep-alive bytes without SSE events resets the httpx READ timeout on every
+    byte, so ``timeout=min(ICP, remaining)`` does not bound the request — the
+    stalled run 3179 held its worker 47 min. With ``llm_request_deadline`` the
+    client now enforces a wall-clock bound on the response body. Real socket
+    (local ``http.server``), real ``httpx.HTTPTransport``."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), _TrickleHandler)
+        cls.server.daemon_threads = True
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+        cls.addClassCleanup(cls.server.server_close)
+        cls.addClassCleanup(cls.server.shutdown)
+        cls.provider = (
+            cls.env["llm.provider"]
+            .sudo()
+            .create(
+                {
+                    "name": "Trickle Provider",
+                    "service": "openai",
+                    "api_base": f"http://127.0.0.1:{cls.server.server_address[1]}/v1",
+                    "api_key": "sk-test-key",
+                }
+            )
+        )
+        icp = cls.env["ir.config_parameter"].sudo()
+        icp.set_param("llm_openai.timeout", 0.5)
+        icp.set_param("llm_openai.max_retries", 0)
+
+    def _stream(self, provider):
+        stream = provider.openai_get_client().chat.completions.create(
+            model="m", messages=[{"role": "user", "content": "hi"}], stream=True
+        )
+        return "".join(c.choices[0].delta.content or "" for c in stream if c.choices)
+
+    def test_gap_read_timeout_does_not_bound_a_trickling_stream(self):
+        """Characterization of the gap (no deadline): read timeout 0.5 s, the
+        body takes 2 s and still completes."""
+        started = time.monotonic()
+        self.assertEqual(self._stream(self.provider), "late answer")
+        self.assertGreaterEqual(time.monotonic() - started, _TrickleHandler.TRICKLE_S)
+
+    def test_deadline_bounds_a_trickling_stream(self):
+        started = time.monotonic()
+        provider = self.provider.with_context(
+            **{LLM_REQUEST_DEADLINE_KEY: started + 0.6}
+        )
+        with self.assertRaises(LLMDeadlineExceeded) as caught:
+            self._stream(provider)
+        elapsed = time.monotonic() - started
+        self.assertLess(
+            elapsed, 1.2, "ends at the deadline, not when the provider finally answers"
+        )
+        self.assertIsInstance(
+            caught.exception, httpx.TimeoutException, "httpx/SDK treat it as a timeout"
+        )
