@@ -214,3 +214,51 @@ class TestLLMToolCore(LLMToolCase):
         self.assertTrue(tool1.exists())
         self.assertTrue(tool2.exists())
         self.assertNotEqual(tool1.id, tool2.id)
+
+    def test_execute_parses_json_strings_for_every_container_annotation(self):
+        """A list/dict argument sent as a JSON string is parsed for every annotation
+        spelling — bare ``list``, ``list[str]``, ``Optional[dict]`` and PEP 604
+        ``list | None`` (``types.UnionType``, which the former ``origin is Union``
+        check missed: koenig_ai tools with ``layers: list | None`` got the raw
+        string and a Pydantic error). For ``str | list`` a scalar JSON value stays
+        the string."""
+        from typing import Optional
+
+        def implementation(
+            pep604: list | None = None,
+            typed: list[str] | None = None,
+            legacy: Optional[dict] = None,  # noqa: UP045 — the typing.Union spelling on purpose
+            bare: list = None,
+            text_or_list: str | list | None = None,
+        ):
+            return {
+                "pep604": pep604,
+                "typed": typed,
+                "legacy": legacy,
+                "bare": bare,
+                "text_or_list": text_or_list,
+            }
+
+        tool = self._create_test_tool(name="json_coercion_tool")
+        with patch.object(
+            type(tool), "_get_implementation_method", lambda self: implementation
+        ):
+            result = tool.execute(
+                {
+                    "pep604": '["partners", "machines"]',
+                    "typed": '["a"]',
+                    "legacy": '{"status": ["open"]}',
+                    "bare": "[1, 2]",
+                    "text_or_list": "123",
+                }
+            )
+        self.assertEqual(
+            result,
+            {
+                "pep604": ["partners", "machines"],
+                "typed": ["a"],
+                "legacy": {"status": ["open"]},
+                "bare": [1, 2],
+                "text_or_list": "123",
+            },
+        )
