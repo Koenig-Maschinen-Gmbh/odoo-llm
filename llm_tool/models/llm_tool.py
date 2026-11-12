@@ -1,6 +1,7 @@
 import inspect
 import json
 import logging
+import types
 from typing import Any, Union, get_args, get_origin, get_type_hints
 
 from pydantic import create_model
@@ -8,6 +9,22 @@ from pydantic import create_model
 from odoo import _, api, fields, models
 
 _logger = logging.getLogger(__name__)
+
+
+def _accepts_json_container(hint):
+    """True when a parameter annotation accepts a list or dict.
+
+    Covers bare ``list`` / ``dict`` (``get_origin`` is ``None`` for them),
+    parameterized ``list[str]`` / ``dict[str, Any]``, and both union spellings —
+    ``Optional[list]`` (``typing.Union``) and ``list | None`` (PEP 604,
+    ``types.UnionType``, which ``get_origin`` does not report as ``Union``).
+    """
+    if hint is None:
+        return False
+    origin = get_origin(hint)
+    if origin in (Union, types.UnionType):
+        return any(_accepts_json_container(arg) for arg in get_args(hint))
+    return hint in (list, dict) or origin in (list, dict)
 
 
 class LLMTool(models.Model):
@@ -283,23 +300,15 @@ class LLMTool(models.Model):
         type_hints = get_type_hints(method)
         coerced = dict(parameters)
         for key, value in coerced.items():
-            if isinstance(value, str):
-                expected = type_hints.get(key)
-                if expected:
-                    origin = get_origin(expected)
-                    if origin is Union:
-                        # Optional[list] / Optional[dict] — unwrap Union args
-                        union_args = get_args(expected)
-                        if any(a in (list, dict) for a in union_args):
-                            try:
-                                coerced[key] = json.loads(value)
-                            except (json.JSONDecodeError, TypeError):
-                                pass  # let Pydantic produce the error message
-                    elif origin in (list, dict):
-                        try:
-                            coerced[key] = json.loads(value)
-                        except (json.JSONDecodeError, TypeError):
-                            pass  # let Pydantic produce the error message
+            if isinstance(value, str) and _accepts_json_container(type_hints.get(key)):
+                try:
+                    parsed = json.loads(value)
+                except (json.JSONDecodeError, TypeError):
+                    continue  # let Pydantic produce the error message
+                # Only a list/dict replaces the string: for ``str | list`` a value
+                # like "123" stays the string the model meant.
+                if isinstance(parsed, (list, dict)):
+                    coerced[key] = parsed
 
         validated = model(**coerced)
 

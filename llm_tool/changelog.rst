@@ -1,3 +1,12 @@
+18.0.4.6.1 (2026-11-12)
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+* [FIX] ``execute()`` parses a list/dict argument sent as a JSON string for
+  every annotation spelling: PEP 604 ``list | None`` (``types.UnionType`` —
+  missed by the former ``origin is Union`` check, 7 koenig_ai tool parameters),
+  bare ``list`` / ``dict`` and ``list[str]`` inside a union. A scalar JSON
+  value never replaces the string (``str | list``).
+
 18.0.4.6.0 (2026-07-23)
 ~~~~~~~~~~~~~~~~~~~~~~~~~
 
