@@ -22,6 +22,7 @@ from odoo.addons.llm.tools.deadline import (
     LLM_REQUEST_DEADLINE_KEY,
     LLMDeadlineExceeded,
 )
+from odoo.addons.llm_openai.models.deadline_transport import DeadlineTransport
 
 
 @tagged("post_install", "-at_install")
@@ -91,6 +92,41 @@ class TestOpenAIRequestDeadline(TransactionCase):
                 model="m", messages=[{"role": "user", "content": "hi"}]
             )
         self.assertEqual(len(attempts), 1)
+
+    # -- client reuse (perf ticket 2026-11-12) ------------------------------
+    def test_calls_share_one_http_connection_pool(self):
+        """A new OpenAI client per call cost ≈ 70 ms (client build + TLS
+        handshake; probe 2026-11-12: median 160-166 ms fresh vs 93 ms
+        reused). Calls of one provider now share the HTTP client, with the
+        per-call timeout/retries still applied."""
+        first, second = self._client(), self._client(deadline=1030.0)
+        self.assertIs(first._client, self._client()._client)
+        self.assertEqual((second.timeout, second.max_retries), (30.0, 0))
+        self.assertIsInstance(second._client._transport, DeadlineTransport)
+        self.assertIs(
+            second._client._transport._inner,
+            first._client._transport,
+            "the deadline wrapper reuses the provider's pooled transport",
+        )
+
+    def test_closing_a_deadline_client_keeps_the_shared_pool_open(self):
+        shared = self._client()._client
+        self._client(deadline=1030.0)._client.close()
+        self.assertFalse(shared.is_closed)
+        self.assertIs(self._client()._client, shared)
+
+    def test_other_credentials_get_their_own_client(self):
+        """The cache key holds the credentials: a changed API key or base URL
+        never reuses a client built with the old one."""
+        before = self._client()
+        self.provider.api_key = "sk-rotated-key"
+        rotated = self._client()
+        self.assertEqual(rotated.api_key, "sk-rotated-key")
+        self.assertIsNot(rotated._client, before._client)
+        self.provider.api_base = "https://other.example.invalid/v1"
+        self.assertEqual(
+            str(self._client().base_url), "https://other.example.invalid/v1/"
+        )
 
 
 class _TrickleHandler(BaseHTTPRequestHandler):
