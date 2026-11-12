@@ -7,7 +7,9 @@ import {
     getPhaseLabel,
     getRunHealth,
     getVisibleRunSummary,
+    lastToolStep,
     PHASE_LABELS,
+    toolStepTitle,
 } from "../src/utils/llm_phase";
 
 /**
@@ -322,5 +324,57 @@ describe("getRunHealth", () => {
     test("paused state → experts/tools zeroed (not running)", () => {
         const st = { state: "paused", expertsRunning: 1, toolCount: 2 };
         expect(getRunHealth(st)).toEqual({ experts: 0, tools: 0, errors: 0 });
+    });
+});
+
+// UI-13 — the HUD names the running tool step ("Using <title>…").
+describe("toolStepTitle", () => {
+    test("prefers the server-sent tool title", () => {
+        expect(toolStepTitle({ title: "König SAP Query", toolName: "koenig_sap_query" })).toBe(
+            "König SAP Query"
+        );
+    });
+
+    test("humanizes the technical name when no title is known", () => {
+        expect(toolStepTitle({ title: "", toolName: "koenig_sap_query" })).toBe("koenig sap query");
+    });
+
+    test("null step → empty string", () => {
+        expect(toolStepTitle(null)).toBe("");
+        expect(toolStepTitle({})).toBe("");
+    });
+});
+
+describe("lastToolStep", () => {
+    const tool = (id, name, title) => ({
+        id,
+        llm_role: "tool",
+        llm_tool_title: title,
+        body_json: { type: "tool_execution", tool_name: name },
+    });
+
+    test("returns the LAST tool message of a payload", () => {
+        const msgs = [
+            { id: 1, llm_role: "assistant", body_json: { tool_calls: [{ id: "a" }] } },
+            tool(2, "koenig_wiki_search", "König Wiki Search"),
+            tool(3, "koenig_sap_query", "König SAP Query"),
+        ];
+        expect(lastToolStep(msgs)).toEqual({
+            toolName: "koenig_sap_query",
+            title: "König SAP Query",
+        });
+    });
+
+    test("tool message without title keeps the technical name", () => {
+        expect(lastToolStep([tool(4, "koenig_odoo_facts", undefined)])).toEqual({
+            toolName: "koenig_odoo_facts",
+            title: "",
+        });
+    });
+
+    test("no tool message → null", () => {
+        expect(lastToolStep([{ id: 5, llm_role: "assistant" }])).toBe(null);
+        expect(lastToolStep([])).toBe(null);
+        expect(lastToolStep(null)).toBe(null);
     });
 });

@@ -11,7 +11,7 @@ import {
 
 /** Terminal run states (a run in one of them is over). */
 const TERMINAL_RUN_STATES = new Set(["done", "failed", "cancelled", "killed", "timed_out"]);
-import { getVisibleRunSummary } from "../utils/llm_phase";
+import { getVisibleRunSummary, lastToolStep } from "../utils/llm_phase";
 import { Deferred } from "@web/core/utils/concurrency";
 import { _t } from "@web/core/l10n/translation";
 import { browser } from "@web/core/browser/browser";
@@ -1958,6 +1958,13 @@ export const llmStoreService = {
                 }
                 if (toolDelta > 0) {
                     update.toolCount = (runSt.toolCount || 0) + toolDelta;
+                    // UI-13 — name the running step in the HUD ("Using
+                    // <tool title>…") unless the answer is already being
+                    // written (synthesizing wins).
+                    if (!hasAssistant) {
+                        update.phase = "tool";
+                        update.step = lastToolStep(messages);
+                    }
                 }
                 if (Object.keys(update).length) {
                     llmStore.setThreadRunState(threadId, update);

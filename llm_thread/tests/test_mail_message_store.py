@@ -88,6 +88,50 @@ class TestLlmMessageStore(TransactionCase):
         self.assertEqual(data.get("llm_role"), "tool")
         self.assertEqual(data["body_json"]["type"], "tool_execution")
 
+    def test_tool_message_serializes_the_tool_title(self):
+        """UI-13: a tool message carries the tool's human title to the client.
+
+        The thread HUD shows the running step ("Using <title>…") to every
+        user; the technical ``tool_name`` alone is not readable. The title is
+        resolved from ``llm.tool`` by name (sudo: the title is not sensitive,
+        a regular user may lack read access to tool records).
+        """
+        self.env["llm.tool"].sudo().create(
+            {
+                "name": "ui13_probe_tool",
+                "title": "UI13 Probe Tool",
+                "description": "Probe tool for the HUD step title test.",
+                "implementation": "function",
+            }
+        )
+        msg = self.thread.message_post(
+            body="",
+            llm_role="tool",
+            author_id=False,
+            body_json={
+                "type": "tool_execution",
+                "tool_name": "ui13_probe_tool",
+                "status": "requested",
+            },
+        )
+        data = msg.to_store_format()
+        self.assertEqual(data.get("llm_tool_title"), "UI13 Probe Tool")
+
+    def test_tool_message_without_known_tool_has_no_title(self):
+        """Unknown tool names send no title (the client humanizes the name)."""
+        msg = self.thread.message_post(
+            body="",
+            llm_role="tool",
+            author_id=False,
+            body_json={
+                "type": "tool_execution",
+                "tool_name": "ui13_no_such_tool",
+                "status": "requested",
+            },
+        )
+        data = msg.to_store_format()
+        self.assertNotIn("llm_tool_title", data)
+
     # ------------------------------------------------------------------
     # P-CHAT M6 — notification suppression (AI threads never notify)
     # ------------------------------------------------------------------

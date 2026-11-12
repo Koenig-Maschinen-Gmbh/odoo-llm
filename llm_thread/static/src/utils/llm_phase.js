@@ -163,3 +163,45 @@ export function getVisibleRunSummary(threadRunState, now = Date.now()) {
     }
     return threadRunState.lastRunSummary;
 }
+
+/**
+ * UI-13 — the running tool step of a payload of bus messages.
+ *
+ * Returns ``{toolName, title}`` of the LAST tool message (``llm_role ===
+ * 'tool'``) in ``messages``, or ``null`` when there is none. ``title`` is the
+ * server-sent ``llm_tool_title`` (``llm.tool.title``, serialized by
+ * ``mail.message._extras_to_store``) or ``""``.
+ *
+ * @param {Array|null} messages - ``mail.message`` store payload entries.
+ * @returns {Object|null} ``{toolName, title}`` or ``null``.
+ */
+export function lastToolStep(messages) {
+    let step = null;
+    for (const m of messages || []) {
+        if (m?.llm_role === "tool") {
+            step = {
+                toolName: m.body_json?.tool_name || "",
+                title: m.llm_tool_title || "",
+            };
+        }
+    }
+    return step;
+}
+
+/**
+ * UI-13 — the readable name of a tool step: the tool title, else the
+ * technical name with underscores as spaces. Pure (no ``_t``); the HUD wraps
+ * it in its translated "Using %s…" label.
+ *
+ * @param {Object|null} step - ``{toolName, title}`` from ``lastToolStep``.
+ * @returns {String} The readable step name, or ``""``.
+ */
+export function toolStepTitle(step) {
+    if (!step) {
+        return "";
+    }
+    if (step.title) {
+        return step.title;
+    }
+    return (step.toolName || "").replace(/_/g, " ").trim();
+}

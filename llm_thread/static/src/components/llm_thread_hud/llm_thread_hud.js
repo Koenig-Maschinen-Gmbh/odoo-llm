@@ -10,8 +10,14 @@ import {
     useEffect,
     useState,
 } from "@odoo/owl";
+import {
+    formatRunSummary,
+    getPhaseLabel,
+    getRunHealth,
+    toolStepTitle,
+} from "../../utils/llm_phase";
+import { _t } from "@web/core/l10n/translation";
 import { useService } from "@web/core/utils/hooks";
-import { formatRunSummary, getPhaseLabel, getRunHealth } from "../../utils/llm_phase";
 
 /**
  * P-HUD — subtle stats display under the composer.
@@ -295,6 +301,11 @@ export class LLMThreadHud extends Component {
         // as LLMSidebar.threadElapsedLabel).
         void this.state.summaryTick;
         const phase = st.phase || (st.state === "running" ? "analyzing" : st.state);
+        // UI-13 — a running tool step is named: "Using König SAP Query…".
+        if (phase === "tool") {
+            const title = toolStepTitle(st.step);
+            return title ? _t("Using %s…", title) : getPhaseLabel("analyzing");
+        }
         return getPhaseLabel(phase);
     }
 

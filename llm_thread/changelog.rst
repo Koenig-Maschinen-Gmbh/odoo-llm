@@ -1,3 +1,14 @@
+18.0.1.43.0 (2026-11-12)
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+* [IMP] **Named live steps** (König UI-13): while a run calls tools, the thread
+  HUD names the running step for every user — "Using König SAP Query…" —
+  instead of the generic "Analyzing…". Tool messages carry the tool's title
+  (``llm_tool_title`` from ``llm.tool.title``, one sudo lookup per store batch)
+  in ``mail.message._extras_to_store``; pure helpers ``lastToolStep`` /
+  ``toolStepTitle`` in ``utils/llm_phase.js``; "synthesizing" still wins once
+  the answer is being written.
+
 18.0.1.42.0 (2026-11-12)
 ~~~~~~~~~~~~~~~~~~~~~~~~
 

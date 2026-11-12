@@ -48,6 +48,7 @@ class MailMessage(models.Model):
         """Add LLM-specific fields to the message store."""
         super()._extras_to_store(store, format_reply)
 
+        tool_titles = self._llm_tool_titles()
         for message in self:
             data = {}
 
@@ -69,8 +70,41 @@ class MailMessage(models.Model):
             if hasattr(message, "is_error") and message.is_error:
                 data["is_error"] = True
 
+            # UI-13: the human tool title for the HUD step line ("Using
+            # <title>…"). Only sent when the tool is known.
+            title = tool_titles.get(message._llm_tool_name())
+            if title:
+                data["llm_tool_title"] = title
+
             if data:  # Only add to store if we have data
                 store.add(message, data)
+
+    def _llm_tool_name(self):
+        """Technical tool name of a tool message, else ``""``."""
+        self.ensure_one()
+        if getattr(self, "llm_role", False) != "tool":
+            return ""
+        body_json = getattr(self, "body_json", None)
+        if not isinstance(body_json, dict):
+            return ""
+        return body_json.get("tool_name") or ""
+
+    def _llm_tool_titles(self):
+        """``{tool name: title}`` for the tool messages in ``self`` (one query).
+
+        sudo: a tool's display title is not sensitive, and a regular chat user
+        may hold no read access to ``llm.tool`` records.
+        """
+        names = {name for name in (m._llm_tool_name() for m in self) if name}
+        if not names:
+            return {}
+        tools = (
+            self.env["llm.tool"]
+            .sudo()
+            .with_context(active_test=False)
+            .search_read([("name", "in", list(names))], ["name", "title"])
+        )
+        return {tool["name"]: tool["title"] for tool in tools if tool["title"]}
 
     def set_user_vote(self, vote_value):
         """Sets the user vote on this message, performing validation checks."""
