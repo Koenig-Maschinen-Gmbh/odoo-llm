@@ -1,3 +1,18 @@
+18.0.1.10.0 (2026-11-12)
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+* [KOENIG][FIX] **Wall-clock bound for a trickling stream** — httpx
+  timeouts are per operation, so a provider that keeps sending keep-alive
+  bytes (SSE comments) without events reset the read timeout forever
+  (intranettest run 3179 held its worker 47 min). With
+  ``llm_request_deadline`` the client's transport is wrapped in
+  ``DeadlineTransport`` (``models/deadline_transport.py``): checked before
+  the request and on every body chunk, past the deadline it raises
+  ``LLMDeadlineStreamTimeout`` (an ``httpx.ReadTimeout`` and an
+  ``LLMDeadlineExceeded``). Test ``TestOpenAIStreamWallClock`` on a real
+  local socket: the gap (0.5 s read timeout, 2 s trickle completes) and the
+  bound (ends < 1.2 s at a 0.6 s deadline).
+
 18.0.1.9.0 (2026-11-12)
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
