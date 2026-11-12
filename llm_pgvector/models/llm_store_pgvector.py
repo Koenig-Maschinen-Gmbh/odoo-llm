@@ -332,50 +332,84 @@ class LLMStorePgVector(models.Model):
 
         Cosine distance is scale-invariant, so the truncated stage needs no
         re-normalization.
+
+        KOENIG fork (perf ticket 2026-11-12): stage 1 used to take its query
+        operand from a CTE and join the chunk table, so the planner could
+        never use the HNSW index — intranettest attachments (372,162
+        embeddings) took 94.7-117 s per search (EXPLAIN ANALYZE). Stage 1 now
+        orders by a literal operand, filters the collection through the
+        embedding's stored ``resource_id`` (no chunk join) and runs an
+        iterative HNSW scan (``relaxed_order``; stage 2 re-sorts exactly) with
+        ``ef_search`` = the candidate count. Measured: attachments 0.26-0.74 s
+        cold / 13-22 ms warm; small collections keep an exact plan (wiki
+        1.5 s -> 0.13 s, chatter 10.4 s -> 0.35 s); top-40 equal to the exact
+        search by score (id differences only among identical-score duplicate
+        chunks). The session's hnsw settings are restored afterwards.
         """
         sub = SUBVECTOR_INDEX_DIMS
         ann_limit = max((limit + offset) * SUBVECTOR_OVERSAMPLE, 40)
+        query_sub = (
+            f"subvector('{vector_str}'::vector({dims}), 1, {sub})::halfvec({sub})"
+        )
         query = f"""
-            WITH query_vector AS (
-                SELECT '{vector_str}'::vector({dims}) AS vec,
-                       subvector('{vector_str}'::vector({dims}), 1, {sub})::halfvec({sub}) AS sub_vec
-            ),
-            candidates AS (
+            WITH candidates AS MATERIALIZED (
                 SELECT e.chunk_id, e.embedding
                 FROM llm_knowledge_chunk_embedding e
-                JOIN llm_knowledge_chunk c ON e.chunk_id = c.id
-                JOIN llm_knowledge_resource_collection_rel rel ON c.resource_id = rel.resource_id
-                CROSS JOIN query_vector
-                WHERE rel.collection_id = %s
-                AND e.embedding_model_id = %s
+                WHERE e.embedding_model_id = %s
                 AND e.embedding IS NOT NULL
+                AND e.resource_id IN (
+                    SELECT rel.resource_id
+                    FROM llm_knowledge_resource_collection_rel rel
+                    WHERE rel.collection_id = %s
+                )
                 ORDER BY subvector(e.embedding, 1, {sub})::halfvec({sub})
-                         {query_operator} query_vector.sub_vec
+                         {query_operator} {query_sub}
                 LIMIT %s
             )
             SELECT cand.chunk_id,
-                   1 - (cand.embedding {query_operator} query_vector.vec) AS score
+                   1 - (cand.embedding {query_operator} '{vector_str}'::vector({dims})) AS score
             FROM candidates cand
-            CROSS JOIN query_vector
-            WHERE (1 - (cand.embedding {query_operator} query_vector.vec)) >= %s
+            WHERE (1 - (cand.embedding {query_operator} '{vector_str}'::vector({dims}))) >= %s
             ORDER BY score DESC
             LIMIT %s
             OFFSET %s
         """
-        self.env.cr.execute(
-            query,
-            (
-                collection_id,
-                embedding_model_id,
-                ann_limit,
-                min_similarity,
-                limit,
-                offset,
-            ),
+        cr = self.env.cr
+        settings = {
+            "hnsw.ef_search": str(max(ann_limit, 40)),
+            "hnsw.iterative_scan": "relaxed_order",
+        }
+        # pgvector defaults, used when the session never set the parameter
+        defaults = {"hnsw.ef_search": "40", "hnsw.iterative_scan": "off"}
+        cr.execute(
+            "SELECT current_setting('hnsw.ef_search', true), "
+            "current_setting('hnsw.iterative_scan', true)"
         )
+        previous = dict(zip(settings, cr.fetchone()))  # noqa: B905
+        # On an error the savepoint rollback also reverts the local settings;
+        # on success they are restored explicitly before the release.
+        with cr.savepoint(flush=False):
+            for name, value in settings.items():
+                cr.execute("SELECT set_config(%s, %s, true)", (name, value))
+            cr.execute(
+                query,
+                (
+                    embedding_model_id,
+                    collection_id,
+                    ann_limit,
+                    min_similarity,
+                    limit,
+                    offset,
+                ),
+            )
+            rows = cr.fetchall()
+            for name in settings:
+                cr.execute(
+                    "SELECT set_config(%s, %s, true)",
+                    (name, previous[name] or defaults[name]),
+                )
         return [
-            {"id": chunk_id, "score": score, "metadata": {}}
-            for chunk_id, score in self.env.cr.fetchall()
+            {"id": chunk_id, "score": score, "metadata": {}} for chunk_id, score in rows
         ]
 
     # -------------------------------------------------------------------------

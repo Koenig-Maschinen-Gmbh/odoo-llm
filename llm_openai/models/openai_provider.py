@@ -1,6 +1,8 @@
 import io
 import json
 import logging
+import os
+import threading
 import uuid
 
 import httpx
@@ -15,6 +17,14 @@ from ..utils.openai_message_validator import OpenAIMessageValidator
 from .deadline_transport import DeadlineTransport
 
 _logger = logging.getLogger(__name__)
+
+# KOENIG fork (perf ticket 2026-11-12): one pooled HTTP client per process and
+# credentials, so calls reuse TLS connections instead of building a client
+# (+ handshake) per call. Key: (pid, api_key, api_base); bounded, cleared when
+# full (dropped clients are garbage-collected with their pools).
+_CLIENT_CACHE = {}
+_CLIENT_CACHE_LOCK = threading.Lock()
+_CLIENT_CACHE_MAX = 32
 
 OPENAI_TO_ODOO_STATE_MAPPING = {
     "validating_files": "validating",
@@ -63,24 +73,43 @@ class LLMProvider(models.Model):
         timeout = float(icp.get_param("llm_openai.timeout", 60.0))
         max_retries = int(icp.get_param("llm_openai.max_retries", 3))
         remaining = check_deadline(self.env, what=f"{self.name} request")
+        base_client, transport = self._openai_shared_client()
         client_kwargs = {}
         if remaining is not None:
             timeout = min(timeout, remaining)
             max_retries = max(0, min(max_retries, int(remaining // timeout) - 1))
             deadline = float(self.env.context[LLM_REQUEST_DEADLINE_KEY])
             client_kwargs["http_client"] = DefaultHttpxClient(
-                transport=DeadlineTransport(self._openai_http_transport(), deadline)
+                transport=DeadlineTransport(transport, deadline, close_inner=False)
             )
-        return OpenAI(
-            api_key=self.api_key,
-            base_url=self.api_base or None,
-            timeout=timeout,
-            max_retries=max_retries,
-            **client_kwargs,
+        return base_client.with_options(
+            timeout=timeout, max_retries=max_retries, **client_kwargs
         )
 
+    def _openai_shared_client(self):
+        """``(OpenAI client, pooled transport)`` shared by all calls with these
+        credentials in this process (perf ticket 2026-11-12: a fresh client per
+        call measured median 160-166 ms vs 93 ms reused for one embedding
+        call). ``openai_get_client`` derives per-call copies with
+        ``with_options`` — same HTTP client, own timeout/retries."""
+        key = (os.getpid(), self.api_key or "", self.api_base or "")
+        with _CLIENT_CACHE_LOCK:
+            entry = _CLIENT_CACHE.get(key)
+            if entry is None:
+                if len(_CLIENT_CACHE) >= _CLIENT_CACHE_MAX:
+                    _CLIENT_CACHE.clear()
+                transport = self._openai_http_transport()
+                client = OpenAI(
+                    api_key=self.api_key,
+                    base_url=self.api_base or None,
+                    http_client=DefaultHttpxClient(transport=transport),
+                )
+                entry = _CLIENT_CACHE[key] = (client, transport)
+        return entry
+
     def _openai_http_transport(self):
-        """The real HTTP transport wrapped by the deadline transport (httpx
+        """The real (pooled) HTTP transport, shared per credentials by
+        ``_openai_shared_client`` and wrapped by the deadline transport (httpx
         default; separate method so an extension can supply its own)."""
         return httpx.HTTPTransport()
 
