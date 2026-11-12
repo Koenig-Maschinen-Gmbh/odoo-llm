@@ -1,3 +1,17 @@
+18.0.1.28.0 (2026-11-12)
+~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+* [KOENIG][FIX] **Token budget no longer drops the user's memory first** —
+  ``_apply_token_budget`` dropped the droppable fragment with the highest
+  sequence first, so memory (70), record anchor (80) and summary (90) went
+  before every generic hint; in the full AI install (≈ 32.7k chars of
+  fragments, old cap 32k) the memory block vanished silently. Now generic
+  droppable hints go first and the turn-context sources
+  (``_PROMPT_TURN_CONTEXT_SOURCES`` = summary, anchor, memory) last; the
+  default ``llm_assistant.prompt_token_budget`` is 12000 tokens (48k chars,
+  was 8000). Test ``test_prompt_budget_priority`` with the measured
+  fragment sizes.
+
 18.0.1.27.0 (2026-11-12)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 
