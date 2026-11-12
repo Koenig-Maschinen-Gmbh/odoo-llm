@@ -1,3 +1,14 @@
+18.0.1.10.0 (2026-11-12)
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+* [KOENIG][ADD] ``llm.tools.deadline``: caller-supplied request deadline —
+  context key ``llm_request_deadline`` (absolute ``time.monotonic()``
+  seconds), ``LLMDeadlineExceeded``, ``deadline_remaining`` /
+  ``check_deadline``. Without the key nothing changes. Origin:
+  intranettest run #3026 stayed "running" 15 min past its master timeout
+  on a stalled stream (bound was timeout × SDK retries × assistant
+  retries ≈ 18 min).
+
 18.0.1.9.0 (2026-07-31)
 ~~~~~~~~~~~~~~~~~~~~~~~~
 

@@ -8,3 +8,4 @@ from . import test_effective_tools
 from . import test_tool_resolver
 from . import test_prompt_assembler
 from . import test_message_window_pin
+from . import test_request_deadline

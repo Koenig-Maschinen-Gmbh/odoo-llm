@@ -32,6 +32,13 @@ from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 from odoo.tools import html2plaintext
 
+from odoo.addons.llm.tools.deadline import (  # noqa: F401 — re-exported for callers
+    LLM_REQUEST_DEADLINE_KEY,
+    LLMDeadlineExceeded,
+    check_deadline,
+    deadline_remaining,
+)
+
 _logger = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
@@ -1065,6 +1072,14 @@ class LLMThread(models.Model):
             if reasoning_effort:
                 chat_kwargs["reasoning_effort"] = reasoning_effort
             for attempt in range(max_retries):
+                # E2 (2026-11-12): a caller deadline (context key
+                # ``llm_request_deadline``) forbids starting an attempt — or a
+                # fallback hop — once it has passed. No-op without the key.
+                check_deadline(
+                    self.env,
+                    what=f"{model_su.name} attempt {attempt + 1}",
+                    cause=last_exc,
+                )
                 # TEL-01: per-attempt request trace (fingerprint). Built inside
                 # the retry loop so each attempt gets its own row.
                 request_trace = {
@@ -1113,6 +1128,7 @@ class LLMThread(models.Model):
                                 else backoff_base
                             )
                             wait = base * (2**attempt)
+                            self._llm_check_backoff_deadline(wait, exc)
                             _logger.warning(
                                 "LLM API transient error (attempt %d/%d): %s — retrying in %ss",
                                 attempt + 1,
@@ -1176,6 +1192,7 @@ class LLMThread(models.Model):
                         break
                     if attempt < max_retries - 1:
                         wait = backoff_base * (2**attempt)
+                        self._llm_check_backoff_deadline(wait, exc)
                         _logger.warning(
                             "LLM empty response (attempt %d/%d): %s — retrying in %ss",
                             attempt + 1,
@@ -1199,6 +1216,17 @@ class LLMThread(models.Model):
         if last_exc is not None:
             raise last_exc
 
+    def _llm_check_backoff_deadline(self, wait, exc):
+        """E2: raise ``LLMDeadlineExceeded`` (cause ``exc``) when sleeping
+        ``wait`` seconds before the next attempt would reach the caller's
+        deadline — a retry that cannot start in time is never slept for."""
+        remaining = deadline_remaining(self.env)
+        if remaining is not None and wait >= remaining:
+            raise LLMDeadlineExceeded(
+                f"LLM retry not started: {remaining:.1f} s left before the request "
+                f"deadline, backoff {wait:.1f} s"
+            ) from exc
+
     def _is_transient_llm_error(self, exc):
         """Return True when ``exc`` should be retried (transient), else False.
 
@@ -1220,6 +1248,9 @@ class LLMThread(models.Model):
         it exhausts its own retries, so the caller's loop can retry the whole
         ``chat()`` call.
         """
+        if isinstance(exc, LLMDeadlineExceeded):
+            # E2: the caller's deadline is final — never retried, never hops.
+            return False
         cat = self._classify_llm_error(exc)
         if cat in _LLM_TRANSIENT_CATEGORIES:
             return True
@@ -1268,6 +1299,8 @@ class LLMThread(models.Model):
         """
         if isinstance(exc, TransientLLMError):
             return LLM_ERR_EMPTY
+        if isinstance(exc, LLMDeadlineExceeded):
+            return LLM_ERR_TIMEOUT
         exc_name = type(exc).__name__
         if "Timeout" in exc_name:
             return LLM_ERR_TIMEOUT

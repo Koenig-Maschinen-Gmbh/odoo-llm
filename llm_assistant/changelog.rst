@@ -1,3 +1,14 @@
+18.0.1.27.0 (2026-11-12)
+~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+* [KOENIG][IMP] **Deadline-aware retry loop** — with
+  ``llm_request_deadline`` in the context ``_generate_assistant_response``
+  starts no attempt, backoff sleep or fallback hop the deadline no longer
+  allows and raises ``LLMDeadlineExceeded`` (chained to the provider error;
+  never transient, category ``timeout``). Re-exported from
+  ``llm_assistant.models.llm_thread``. Without the key nothing changes.
+  Test ``test_request_deadline``.
+
 18.0.1.26.1 (2026-10-08)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 
