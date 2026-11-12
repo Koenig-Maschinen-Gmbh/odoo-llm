@@ -1,3 +1,16 @@
+18.0.1.11.0 (2026-11-12)
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+* [KOENIG][PERF] **One pooled HTTP client per credentials** — ``openai_get_client``
+  built a new ``OpenAI`` client (SSL context + TLS handshake) on every call:
+  median 160-166 ms vs 93 ms with a reused client for one embedding call
+  (probe 2026-11-12, 10 calls each). Clients now come from
+  ``_openai_shared_client`` (per process, API key and base URL; bounded
+  cache) and get their timeout/retries through ``with_options``; the
+  deadline path wraps the shared transport (``DeadlineTransport(...,
+  close_inner=False)`` so closing a per-call client keeps the pool open).
+  Tests in ``tests/test_request_deadline.py``.
+
 18.0.1.10.0 (2026-11-12)
 ~~~~~~~~~~~~~~~~~~~~~~~~~
 

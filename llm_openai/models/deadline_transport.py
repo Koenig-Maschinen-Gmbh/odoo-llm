@@ -47,9 +47,12 @@ class _DeadlineByteStream(httpx.SyncByteStream):
 class DeadlineTransport(httpx.BaseTransport):
     """Wraps ``inner`` and enforces the absolute monotonic ``deadline``."""
 
-    def __init__(self, inner, deadline):
+    def __init__(self, inner, deadline, close_inner=True):
         self._inner = inner
         self._deadline = deadline
+        # False when ``inner`` is the provider's shared pooled transport:
+        # closing one per-call client must not close the shared pool.
+        self._close_inner = close_inner
 
     def handle_request(self, request):
         if deadline_tools._now() >= self._deadline:
@@ -61,4 +64,5 @@ class DeadlineTransport(httpx.BaseTransport):
         return response
 
     def close(self):
-        self._inner.close()
+        if self._close_inner:
+            self._inner.close()

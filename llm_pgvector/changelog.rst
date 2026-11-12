@@ -1,3 +1,20 @@
+18.0.1.4.0 (2026-11-12)
+------------------------
+
+* [KOENIG][PERF] **Subvector search uses the HNSW index** — stage 1 of
+  ``_pgvector_search_subvector_rerank`` took its query operand from a CTE and
+  joined the chunk table, so the planner never used the subvector HNSW index:
+  intranettest attachment searches (372,162 embeddings) took 94.7-117 s
+  (EXPLAIN ANALYZE). Stage 1 now orders by a literal operand, filters the
+  collection via the stored ``e.resource_id`` and runs an iterative HNSW
+  scan (``hnsw.iterative_scan = relaxed_order``, ``hnsw.ef_search`` = the
+  candidate count; restored afterwards). Benchmark 2026-11-12 vs the exact
+  query: attachments 0.26-0.74 s cold / 13-22 ms warm, chatter 6.4-10.4 s ->
+  0.32-0.38 s, wiki 0.25-1.5 s -> 0.13 s (small collections keep an exact
+  plan); top-40 identical by score (id differences only among duplicate
+  chunks with identical scores). Needs pgvector >= 0.8 for the iterative
+  scan. Tests in ``tests/test_subvector_index.py``.
+
 18.0.1.3.0 (2026-08-31)
 ------------------------
 

@@ -8,7 +8,9 @@ expression index and re-ranks candidates exactly on the full vector.
 
 import math
 import random
+from unittest.mock import patch
 
+from odoo.sql_db import Cursor
 from odoo.tests import TransactionCase, tagged
 
 from ..models.llm_store_pgvector import SUBVECTOR_INDEX_DIMS
@@ -128,3 +130,86 @@ class TestSubvectorIndex(TransactionCase):
         self.assertFalse(
             results, "random unit vectors must not pass a 0.95 similarity floor"
         )
+
+    # -- perf ticket 2026-11-12: candidate stage must be able to use the index --
+    def _record_search_sql(self, query, limit=3):
+        """Run the two-stage search and return the executed candidate SQL."""
+        seen = []
+        original = Cursor.execute
+
+        def recorder(cursor, sql, params=None, log_exceptions=True):
+            text = sql.code if hasattr(sql, "code") else str(sql)
+            if "subvector(e.embedding" in text and "ORDER BY" in text:
+                seen.append((sql, params))
+            return original(cursor, sql, params, log_exceptions)
+
+        with patch.object(Cursor, "execute", autospec=True, side_effect=recorder):
+            results = self.store.pgvector_search_vectors(
+                self.collection.id, query, limit=limit, min_similarity=0.0
+            )
+        self.assertEqual(len(seen), 1, "one two-stage query per search")
+        return seen[0], results
+
+    def test_candidate_stage_can_use_the_hnsw_index(self):
+        """On intranettest the old query never used the subvector HNSW index
+        (the ORDER BY operand came from a CTE and the stage joined the 13 GB
+        chunk table): 372,162 exact distances, 94.7-117 s per attachment
+        search (EXPLAIN ANALYZE 2026-11-12). With sequential scans and sorts
+        disabled the planner must now be able to serve the candidate stage
+        from the index."""
+        self._insert_vectors([_unit_vector(i) for i in range(5)])
+        (sql, params), results = self._record_search_sql(_unit_vector(7))
+        self.assertTrue(results)
+        index_name = self.store._get_index_name(
+            "llm_knowledge_chunk_embedding", self.embedding_model.id
+        )
+        # tiny test table: forbid the seq-scan and explicit-sort alternatives so
+        # the plan shows whether the ORDER BY CAN be served by the index
+        self.env.cr.execute("SET LOCAL enable_seqscan = off")
+        self.env.cr.execute("SET LOCAL enable_sort = off")
+        self.env.cr.execute(f"EXPLAIN {sql}", params)
+        plan = "\n".join(row[0] for row in self.env.cr.fetchall())
+        self.assertIn(index_name, plan)
+        self.assertNotIn("llm_knowledge_chunk c", plan.replace('"', ""))
+
+    def test_collection_filter_excludes_other_collections(self):
+        """The candidate stage filters by the embedding's stored resource_id:
+        a nearer vector of a resource outside the collection never appears."""
+        other = self.env["llm.knowledge.collection"].create(
+            {
+                "name": "Other Collection",
+                "embedding_model_id": self.embedding_model.id,
+                "store_id": self.store.id,
+            }
+        )
+        stranger = self.env["llm.resource"].create(
+            {
+                "name": "Other Resource",
+                "model_id": self.env["ir.model"]._get_id("llm.knowledge.collection"),
+                "res_id": other.id,
+                "collection_ids": [(4, other.id)],
+            }
+        )
+        stranger_chunk = self.env["llm.knowledge.chunk"].create(
+            {"resource_id": stranger.id, "content": "stranger", "sequence": 0}
+        )
+        base = _unit_vector(42)
+        self._insert_vectors([_unit_vector(100 + i) for i in range(5)])
+        self.store.pgvector_insert_vectors(other.id, [base], ids=stranger_chunk.ids)
+        # random 4096-dim unit vectors have cosine ~0 (about half negative):
+        # -1.0 keeps every candidate so only the collection filter decides
+        results = self.store.pgvector_search_vectors(
+            self.collection.id, base, limit=5, min_similarity=-1.0
+        )
+        ids = [r["id"] for r in results]
+        self.assertEqual(sorted(ids), sorted(self.chunks.ids))
+        self.assertNotIn(stranger_chunk.id, ids)
+
+    def test_search_leaves_the_session_hnsw_settings_unchanged(self):
+        self._insert_vectors([_unit_vector(i) for i in range(5)])
+        self.env.cr.execute("SET LOCAL hnsw.ef_search = 77")
+        self.store.pgvector_search_vectors(
+            self.collection.id, _unit_vector(3), limit=3, min_similarity=0.0
+        )
+        self.env.cr.execute("SHOW hnsw.ef_search")
+        self.assertEqual(self.env.cr.fetchone()[0], "77")
