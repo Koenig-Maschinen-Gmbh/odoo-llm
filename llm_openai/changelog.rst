@@ -12,6 +12,10 @@
   ``LLMDeadlineExceeded``). Test ``TestOpenAIStreamWallClock`` on a real
   local socket: the gap (0.5 s read timeout, 2 s trickle completes) and the
   bound (ends < 1.2 s at a 0.6 s deadline).
+  Limitation: proxies from the environment (``HTTP(S)_PROXY``) mount
+  httpx's own proxy transports, which are not wrapped — with a proxy env
+  the wall-clock bound does not apply (odoo18 on intranettest has none,
+  checked 2026-11-12).
 
 18.0.1.9.0 (2026-11-12)
 ~~~~~~~~~~~~~~~~~~~~~~~~
