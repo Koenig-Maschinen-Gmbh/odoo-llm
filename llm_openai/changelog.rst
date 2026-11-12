@@ -1,3 +1,15 @@
+18.0.1.9.0 (2026-11-12)
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+* [KOENIG][IMP] ``openai_get_client`` is deadline-aware: with
+  ``llm_request_deadline`` in the context the request timeout is
+  ``min(llm_openai.timeout, remaining)`` and the SDK retries are lowered
+  to ``floor(remaining / timeout) - 1`` (never above
+  ``llm_openai.max_retries``); an expired deadline raises
+  ``LLMDeadlineExceeded`` before any request. Test
+  ``test_request_deadline`` (incl. a stalled ``httpx.MockTransport``:
+  exactly ``max_retries + 1`` attempts).
+
 18.0.1.8.0 (2026-11-12)
 ~~~~~~~~~~~~~~~~~~~~~~~~
 

@@ -8,6 +8,8 @@ from openai import OpenAI
 from odoo import api, models
 from odoo.exceptions import UserError
 
+from odoo.addons.llm.tools.deadline import check_deadline
+
 from ..utils.openai_message_validator import OpenAIMessageValidator
 
 _logger = logging.getLogger(__name__)
@@ -40,10 +42,23 @@ class LLMProvider(models.Model):
         long-running bulk job indefinitely. Defaults are tunable per
         deployment via ``ir.config_parameter`` ``llm_openai.timeout`` (seconds)
         and ``llm_openai.max_retries``.
+
+        KOENIG fork change (E2, 2026-11-12): with the context key
+        ``llm_request_deadline`` (``odoo.addons.llm.tools.deadline``) the
+        per-request timeout is capped at the remaining time and the SDK
+        retries are lowered so that every attempt fits
+        (``floor(remaining / timeout) - 1``; the SDK's short backoff between
+        attempts is not budgeted). An expired deadline raises
+        ``LLMDeadlineExceeded`` before any request. Origin: run #3026 stayed
+        "running" 15 min past its master timeout on a stalled stream.
         """
         icp = self.env["ir.config_parameter"].sudo()
         timeout = float(icp.get_param("llm_openai.timeout", 60.0))
         max_retries = int(icp.get_param("llm_openai.max_retries", 3))
+        remaining = check_deadline(self.env, what=f"{self.name} request")
+        if remaining is not None:
+            timeout = min(timeout, remaining)
+            max_retries = max(0, min(max_retries, int(remaining // timeout) - 1))
         return OpenAI(
             api_key=self.api_key,
             base_url=self.api_base or None,
