@@ -317,7 +317,14 @@ class LLMProvider(models.Model):
             stripped.pop("extra_body", None)
         return stripped
 
-    def openai_simple_completion(self, prompt, system_prompt=None, model=None, reasoning_effort=None, max_tokens=None):
+    def openai_simple_completion(
+        self,
+        prompt,
+        system_prompt=None,
+        model=None,
+        reasoning_effort=None,
+        max_tokens=None,
+    ):
         """Simple text completion using raw OpenAI client (no mail.message).
 
         Used for lightweight one-shot completions like title generation.
@@ -627,15 +634,25 @@ class LLMProvider(models.Model):
         KOENIG fork helper: normalises the optional `usage` block to
         prompt/completion/total tokens so telemetry (koenig_ai_core) doesn't
         depend on the SDK object shape.
+
+        Prompt caching (KOENIG 2026-11-12): when the provider reports
+        ``usage.prompt_tokens_details`` (OpenAI schema), its ``cached_tokens``
+        is added as ``cached_tokens`` and a non-zero ``created_cache_tokens``
+        (Scaleway DeepSeek models) as ``cache_write_tokens``. Absent or null
+        details keep the dict exactly as before (GLM / IONOS send null —
+        live probe in koenig_ai/docs_dev/research/
+        RESEARCH_2026-11-12_prompt-cache-probe.md).
         """
         usage = getattr(response, "usage", None)
         if not usage:
             return {}
-        get = (
-            usage.get
-            if isinstance(usage, dict)
-            else lambda k, d=None: getattr(usage, k, d)
-        )
+
+        def _getter(obj):
+            if isinstance(obj, dict):
+                return obj.get
+            return lambda k, d=None: getattr(obj, k, d)
+
+        get = _getter(usage)
         out = {
             "prompt_tokens": get("prompt_tokens") or 0,
             "completion_tokens": get("completion_tokens") or 0,
@@ -643,6 +660,15 @@ class LLMProvider(models.Model):
         }
         if not any(out.values()):
             return {}
+        details = get("prompt_tokens_details")
+        if details:
+            dget = _getter(details)
+            cached = dget("cached_tokens")
+            if cached is not None:
+                out["cached_tokens"] = int(cached or 0)
+            created = int(dget("created_cache_tokens") or 0)
+            if created:
+                out["cache_write_tokens"] = created
         return out
 
     def openai_embedding(self, texts, model=None):
