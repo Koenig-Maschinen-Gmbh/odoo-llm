@@ -97,6 +97,10 @@ function makeMockMailStore() {
                     some(pred) {
                         return arr.some(pred);
                     },
+                    // Real RecordList collections are iterable.
+                    [Symbol.iterator]() {
+                        return arr[Symbol.iterator]();
+                    },
                     _arr: arr,
                 },
                 fetchNewMessages: async () => {
@@ -808,5 +812,63 @@ describe("UX (d2)/(d3): regenerate and edit the last question", () => {
         expect(notes.length).toBe(1);
         expect(notes[0].message).toBe("This conversation is still answering.");
         expect(notes[0].options.type).toBe("danger");
+    });
+});
+
+// ---------------------------------------------------------------------------
+// Browser check 2026-11-13 07:32Z: the server's "🤔 Analyzing your request…"
+// progress note stayed visible after the answer until a reload (reload hides
+// every message without llm_role — mail_message._message_fetch).
+// ---------------------------------------------------------------------------
+
+describe("run end clears this turn's progress notes", () => {
+    function start() {
+        const mock = makeMockMailStore();
+        const store = llmStoreService.start(
+            {},
+            {
+                orm: { call: async () => ({}) },
+                "mail.store": mock,
+                notification: { add: () => {} },
+                bus_service: { subscribe: () => {}, addEventListener: () => {} },
+                action: { doAction: () => {} },
+            }
+        );
+        return { store, mock };
+    }
+
+    function seed(mock, msgs) {
+        const thread = mock._addThread(1);
+        for (const m of msgs) {
+            mock._addMessage({ model: "llm.thread", res_id: 1, ...m });
+            thread.messages.add(mock.Message.get(m.id));
+        }
+        return thread;
+    }
+
+    test("a terminal run state removes role-less notifications after the last question", () => {
+        const { store, mock } = start();
+        const thread = seed(mock, [
+            { id: 9, message_type: "notification" }, // creation note, before the question
+            { id: 10, llm_role: "user", message_type: "comment" },
+            { id: 11, message_type: "notification" }, // 🤔 progress note
+            { id: 12, llm_role: "tool", message_type: "comment" },
+            { id: 13, llm_role: "assistant", message_type: "comment" },
+        ]);
+        store.setThreadRunState(1, { state: "running" });
+        expect(thread.messages._arr.map((m) => m.id)).toEqual([9, 10, 11, 12, 13]);
+        store.setThreadRunState(1, { state: "done" });
+        expect(thread.messages._arr.map((m) => m.id)).toEqual([9, 10, 12, 13]);
+    });
+
+    test("failed runs clear progress notes too; messages with a role stay", () => {
+        const { store, mock } = start();
+        const thread = seed(mock, [
+            { id: 10, llm_role: "user", message_type: "comment" },
+            { id: 11, message_type: "notification" },
+            { id: 12, llm_role: "assistant", message_type: "notification", is_error: true },
+        ]);
+        store.setThreadRunState(1, { state: "failed" });
+        expect(thread.messages._arr.map((m) => m.id)).toEqual([10, 12]);
     });
 });

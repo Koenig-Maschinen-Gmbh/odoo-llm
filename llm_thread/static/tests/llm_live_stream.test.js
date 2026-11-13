@@ -63,6 +63,16 @@ function makeMockMailStore() {
                     some(pred) {
                         return arr.some(pred);
                     },
+                    delete(m) {
+                        const i = arr.findIndex((x) => x.id === m.id);
+                        if (i >= 0) {
+                            arr.splice(i, 1);
+                        }
+                    },
+                    // Real RecordList collections are iterable.
+                    [Symbol.iterator]() {
+                        return arr[Symbol.iterator]();
+                    },
                     _arr: arr,
                 },
                 fetchCount: 0,

@@ -141,41 +141,45 @@
         >
                     <i t-att-class="copiedIcon" aria-hidden="true" />
                 </button>
-                <!-- UX (d4) 2026-11-13: thumbs feedback on the final answer
-                     (mail.message.user_vote via set_user_vote). -->
-                <button
-          type="button"
-          class="o-llm-vote-btn o-llm-vote-up btn btn-link text-muted d-print-none"
-          t-att-class="{'o-llm-voted text-success': llmVote === 1}"
-          title="Helpful"
-          aria-label="Helpful"
-          t-att-aria-pressed="llmVote === 1 ? 'true' : 'false'"
-          t-on-click="() => this.onLlmVote(1)"
-        >
-                    <i class="fa fa-thumbs-o-up" aria-hidden="true" />
-                </button>
-                <button
-          type="button"
-          class="o-llm-vote-btn o-llm-vote-down btn btn-link text-muted d-print-none"
-          t-att-class="{'o-llm-voted text-danger': llmVote === -1}"
-          title="Not helpful"
-          aria-label="Not helpful"
-          t-att-aria-pressed="llmVote === -1 ? 'true' : 'false'"
-          t-on-click="() => this.onLlmVote(-1)"
-        >
-                    <i class="fa fa-thumbs-o-down" aria-hidden="true" />
-                </button>
-                <!-- UX (d2): answer the last question again. -->
-                <button
-          t-if="canRegenerateAnswer"
-          type="button"
-          class="o-llm-vote-btn o-llm-regen-btn btn btn-link text-muted d-print-none"
-          title="Regenerate answer"
-          aria-label="Regenerate answer"
-          t-on-click="onLlmRegenerate"
-        >
-                    <i class="fa fa-refresh" aria-hidden="true" />
-                </button>
+                <!-- UX (d4)/(d2) 2026-11-13: action row UNDER the final
+                     answer (thumbs feedback via set_user_vote, regenerate).
+                     Not in the top-right corner: koenig_ai_files' file/wiki
+                     actions sit there (browser check 07:32Z: they covered and
+                     caught the clicks). -->
+                <div class="o-llm-answer-actions d-flex align-items-center gap-1 mt-1 d-print-none">
+                    <button
+            type="button"
+            class="o-llm-answer-action btn btn-link p-0 px-1"
+            t-att-class="llmVote === 1 ? 'o-llm-voted text-success' : 'text-muted'"
+            title="Helpful"
+            aria-label="Helpful"
+            t-att-aria-pressed="llmVote === 1 ? 'true' : 'false'"
+            t-on-click="() => this.onLlmVote(1)"
+          >
+                        <i class="fa fa-thumbs-o-up" aria-hidden="true" />
+                    </button>
+                    <button
+            type="button"
+            class="o-llm-answer-action btn btn-link p-0 px-1"
+            t-att-class="llmVote === -1 ? 'o-llm-voted text-danger' : 'text-muted'"
+            title="Not helpful"
+            aria-label="Not helpful"
+            t-att-aria-pressed="llmVote === -1 ? 'true' : 'false'"
+            t-on-click="() => this.onLlmVote(-1)"
+          >
+                        <i class="fa fa-thumbs-o-down" aria-hidden="true" />
+                    </button>
+                    <button
+            t-if="canRegenerateAnswer"
+            type="button"
+            class="o-llm-answer-action o-llm-regen-btn btn btn-link p-0 px-1 text-muted"
+            title="Regenerate answer"
+            aria-label="Regenerate answer"
+            t-on-click="onLlmRegenerate"
+          >
+                        <i class="fa fa-refresh" aria-hidden="true" />
+                    </button>
+                </div>
             </t>
             <!-- UX (d3): edit the last question and answer it again. -->
             <t t-if="canEditQuestion">

@@ -1,3 +1,16 @@
+18.0.1.45.1 (2026-11-13)
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+* [FIX] Thumbs and regenerate buttons moved into an action row under the
+  answer: in the top-right corner koenig_ai_files' file/wiki actions covered
+  them and caught the clicks (browser check 2026-11-13 07:32Z). A cast vote
+  now shows its colour (``text-muted`` overrode ``text-success`` /
+  ``text-danger``).
+* [FIX] The run's progress notes ("Analyzing your request…", tool/expert
+  progress lines) are removed from the view when the run ends — they stayed
+  between question and answer until a reload, which already hides them
+  (``_message_fetch`` shows only messages with an ``llm_role``).
+
 18.0.1.45.0 (2026-11-13)
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
