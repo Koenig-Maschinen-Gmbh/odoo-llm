@@ -1,6 +1,7 @@
 /** @odoo-module **/
 
 import { _t } from "@web/core/l10n/translation";
+import { nextVote, reasoningSeconds } from "../utils/llm_phase";
 import { LLMToolMessage } from "../components/llm_tool_message/llm_tool_message";
 import { Message } from "@mail/core/common/message";
 import { Message as MessageModel } from "@mail/core/common/message_model";
@@ -119,6 +120,33 @@ patch(Message.prototype, {
         }
     },
 
+    /** The stored thumbs vote of this answer: 1, -1 or 0 (UX (d4)). */
+    get llmVote() {
+        return this.props.message?.user_vote || 0;
+    },
+
+    /**
+     * Thumbs click on the final answer (UX (d4)): set, switch or clear the
+     * vote via ``mail.message.set_user_vote`` (owner-checked server side).
+     */
+    async onLlmVote(clicked) {
+        const msg = this.props.message;
+        if (!msg || typeof msg.id !== "number" || msg.id <= 0) {
+            return;
+        }
+        const vote = nextVote(msg.user_vote, clicked);
+        try {
+            await this.env.services.orm.call("mail.message", "set_user_vote", [[msg.id], vote]);
+            if (status(this) !== "destroyed") {
+                msg.user_vote = vote;
+            }
+        } catch {
+            this.env.services.notification.add(_t("Your feedback could not be saved."), {
+                type: "danger",
+            });
+        }
+    },
+
     /**
      * Label for the assistant copy button — flips to "Copied" briefly.
      */
@@ -178,9 +206,16 @@ patch(Message.prototype, {
         return this.isReasoningStreaming;
     },
 
-    /** Summary label — "Thinking…" while streaming, "Thought process" after. */
+    /**
+     * Summary label — "Thinking…" while streaming, then "Thought for N s"
+     * when the streaming timing is known (UX (e)), else "Thought process".
+     */
     get reasoningLabel() {
-        return this.isReasoningStreaming ? _t("Thinking…") : _t("Thought process");
+        if (this.isReasoningStreaming) {
+            return _t("Thinking…");
+        }
+        const seconds = reasoningSeconds(this.props.message?.body_json);
+        return seconds ? _t("Thought for %s s", seconds) : _t("Thought process");
     },
 
     /**
@@ -478,6 +513,8 @@ patch(MessageModel.prototype, {
         // frontend isLLMError classification silently never fires. Declared
         // inside setup() per the mail-store field-registration rule.
         this.is_error = Record.attr();
+        // UX (d4): the thumbs vote (1 / -1 / 0) sent by _extras_to_store.
+        this.user_vote = Record.attr(0);
     },
 
     /**

@@ -604,3 +604,112 @@ describe("P-F1: run-finished popup notification", () => {
         expect(actions[0].options.additionalContext.active_id).toBe("llm.thread_3");
     });
 });
+
+// ---------------------------------------------------------------------------
+// UX (c) 2026-11-13 — instant "Analyzing your request…" line on send
+// ---------------------------------------------------------------------------
+
+describe("UX (c): the status line appears the moment the user sends", () => {
+    function withFakeEventSource(fn) {
+        const original = globalThis.EventSource;
+        const created = [];
+        globalThis.EventSource = class {
+            constructor(url) {
+                this.url = url;
+                created.push(this);
+            }
+            close() {
+                this.closed = true;
+            }
+        };
+        try {
+            return fn(created);
+        } finally {
+            globalThis.EventSource = original;
+        }
+    }
+
+    test("send inserts the user message AND the status line before any server event", () => {
+        const thread = mailStore._addThread(1);
+        withFakeEventSource((created) => {
+            llmStore.startLLMStreaming(1, "Which modules changed?");
+            expect(created.length).toBe(1);
+        });
+        const tempId = llmStore._transientStatusMsgIds?.[1];
+        expect(typeof tempId).toBe("number");
+        expect(thread.messages.some((m) => m.id === tempId)).toBe(true);
+        expect(thread.messages.some((m) => m.llm_role === "user")).toBe(true);
+    });
+
+    test("orchestration_started after send does not add a second status line", () => {
+        const thread = mailStore._addThread(1);
+        withFakeEventSource(() => llmStore.startLLMStreaming(1, "Hello"));
+        const tempId = llmStore._transientStatusMsgIds[1];
+        llmStore.handleStreamMessage(1, { type: "orchestration_started", run_id: 7 });
+        expect(llmStore._transientStatusMsgIds[1]).toBe(tempId);
+        const statusLines = thread.messages._arr.filter((m) => m.id === tempId);
+        expect(statusLines.length).toBe(1);
+    });
+
+    test("the echo of the user's own message on the bus keeps the status line", () => {
+        const thread = mailStore._addThread(1);
+        llmStore._insertTransientStatusMessage(1);
+        const tempId = llmStore._transientStatusMsgIds[1];
+        subscribers["llm.thread/new_message"]({
+            id: 1,
+            data: { "mail.message": [{ id: 500, model: "llm.thread", res_id: 1, llm_role: "user", body: "<p>Hi</p>" }] },
+        });
+        expect(thread.messages.some((m) => m.id === tempId)).toBe(true);
+        subscribers["llm.thread/new_message"]({
+            id: 1,
+            data: {
+                "mail.message": [
+                    { id: 501, model: "llm.thread", res_id: 1, message_type: "notification", body: "<p>🔎 Searching…</p>" },
+                ],
+            },
+        });
+        expect(thread.messages.some((m) => m.id === tempId)).toBe(false);
+        expect(llmStore._transientStatusMsgIds[1]).toBe(undefined);
+    });
+
+    test("direct streaming: the assistant's first message replaces the status line, the user echo does not", () => {
+        const thread = mailStore._addThread(1);
+        llmStore._insertTransientStatusMessage(1);
+        const tempId = llmStore._transientStatusMsgIds[1];
+        llmStore.handleStreamMessage(1, {
+            type: "message_create",
+            message: { id: 600, model: "llm.thread", res_id: 1, llm_role: "user", body: "<p>Hi</p>" },
+        });
+        expect(thread.messages.some((m) => m.id === tempId)).toBe(true);
+        llmStore.handleStreamMessage(1, {
+            type: "message_create",
+            message: { id: 601, model: "llm.thread", res_id: 1, llm_role: "assistant", body: "<p>Hello</p>" },
+        });
+        expect(thread.messages.some((m) => m.id === tempId)).toBe(false);
+    });
+
+    test("direct streaming: done removes a status line that is still there", () => {
+        const thread = mailStore._addThread(1);
+        llmStore._insertTransientStatusMessage(1);
+        const tempId = llmStore._transientStatusMsgIds[1];
+        llmStore.handleStreamMessage(1, { type: "done" });
+        expect(thread.messages.some((m) => m.id === tempId)).toBe(false);
+    });
+});
+
+describe("UX (e): reasoning timing for 'Thought for N s'", () => {
+    test("accumulation records first/last chunk times and keeps other body_json keys", () => {
+        const thread = mailStore._addThread(1);
+        mailStore._addMessage({ id: 700, model: "llm.thread", res_id: 1, body_json: { markdown: "# A" } });
+        thread.messages.add(mailStore.Message.get(700));
+        llmStore._accumulateReasoning(700, "First ");
+        const first = mailStore.Message.get(700).body_json;
+        expect(typeof first.reasoning_started_ms).toBe("number");
+        expect(first.reasoning_ended_ms >= first.reasoning_started_ms).toBe(true);
+        llmStore._accumulateReasoning(700, "second");
+        const second = mailStore.Message.get(700).body_json;
+        expect(second.reasoning).toBe("First second");
+        expect(second.reasoning_started_ms).toBe(first.reasoning_started_ms);
+        expect(second.markdown).toBe("# A");
+    });
+});

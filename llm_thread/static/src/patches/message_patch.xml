@@ -141,6 +141,30 @@
         >
                     <i t-att-class="copiedIcon" aria-hidden="true" />
                 </button>
+                <!-- UX (d4) 2026-11-13: thumbs feedback on the final answer
+                     (mail.message.user_vote via set_user_vote). -->
+                <button
+          type="button"
+          class="o-llm-vote-btn btn btn-link text-muted d-print-none"
+          t-att-class="{'o-llm-voted text-success': llmVote === 1}"
+          title="Helpful"
+          aria-label="Helpful"
+          t-att-aria-pressed="llmVote === 1 ? 'true' : 'false'"
+          t-on-click="() => this.onLlmVote(1)"
+        >
+                    <i class="fa fa-thumbs-o-up" aria-hidden="true" />
+                </button>
+                <button
+          type="button"
+          class="o-llm-vote-btn btn btn-link text-muted d-print-none"
+          t-att-class="{'o-llm-voted text-danger': llmVote === -1}"
+          title="Not helpful"
+          aria-label="Not helpful"
+          t-att-aria-pressed="llmVote === -1 ? 'true' : 'false'"
+          t-on-click="() => this.onLlmVote(-1)"
+        >
+                    <i class="fa fa-thumbs-o-down" aria-hidden="true" />
+                </button>
             </t>
         </xpath>
     </t>

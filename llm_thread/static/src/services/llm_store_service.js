@@ -294,6 +294,12 @@ export const llmStoreService = {
                     this._optimisticMsgIds = this._optimisticMsgIds || {};
                     this._optimisticMsgIds[threadId] = tempId;
                 }
+                // UX (c) 2026-11-13: show "Analyzing your request…" the
+                // moment the user sends — before, it waited for the server's
+                // ``orchestration_started`` event (request round trip). The
+                // line is kept on the echo of the user's own message and
+                // replaced by the first progress/assistant message.
+                this._insertTransientStatusMessage(threadId);
 
                 try {
                     let url = `/llm/thread/generate?thread_id=${threadId}`;
@@ -523,11 +529,19 @@ export const llmStoreService = {
                     return;
                 }
                 const updated = accumulateReasoningText(msg.body_json?.reasoning, reasoningText);
+                const now = Date.now();
                 mailStore.insert({
                     "mail.message": [
                         {
                             id: messageId,
-                            body_json: { reasoning: updated },
+                            // Keep the other body_json keys; record the first
+                            // and last chunk time for "Thought for N s" (UX (e)).
+                            body_json: {
+                                ...(msg.body_json || {}),
+                                reasoning: updated,
+                                reasoning_started_ms: msg.body_json?.reasoning_started_ms ?? now,
+                                reasoning_ended_ms: now,
+                            },
                         },
                     ],
                 });
@@ -600,6 +614,11 @@ export const llmStoreService = {
                         // runs on the SSE error / start-failure paths too —
                         // ghosts never persist.
                         this._removeOptimisticMessage(threadId);
+                        // UX (c): the first non-user message (progress line or
+                        // assistant answer) replaces the instant status line.
+                        if (data.message && data.message.llm_role !== "user") {
+                            this._removeTransientStatusMessage(threadId);
+                        }
 
                         // Handle all messages (user and AI) via EventSource
                         mailStore.insert({ "mail.message": [data.message] }, { html: true });
@@ -691,6 +710,12 @@ export const llmStoreService = {
 
                     case "done":
                         this.stopStreaming(threadId);
+                        // UX (c): a direct (non-orchestration) answer is
+                        // complete — no status line may linger. Orchestration
+                        // threads keep it until their first bus message.
+                        if (!this.getThreadRunState(threadId)?.orchestration) {
+                            this._removeTransientStatusMessage(threadId);
+                        }
                         // SSE stream finished. For orchestration threads,
                         // ``done`` just means "the SSE stream ended" (the
                         // background job was dispatched) — NOT "the AI is
@@ -1868,7 +1893,12 @@ export const llmStoreService = {
             // transient doesn't briefly appear alongside the real one.
             // The transient was inserted on ``orchestration_started`` and
             // is tracked in ``_transientStatusMsgIds``. No-op if none.
-            llmStore._removeTransientStatusMessage(payload.id);
+            // UX (c): the echo of the user's own message (posted first)
+            // keeps the instant status line; only a progress/assistant
+            // message replaces it.
+            if ((payload.data["mail.message"] || []).some((m) => m.llm_role !== "user")) {
+                llmStore._removeTransientStatusMessage(payload.id);
+            }
             // FIX-4c: staleness guard — filter out stale body downgrades
             // (the placeholder flushed at the main transaction's final commit
             // would overwrite the streamed answer). Ref: TRACKER §4.

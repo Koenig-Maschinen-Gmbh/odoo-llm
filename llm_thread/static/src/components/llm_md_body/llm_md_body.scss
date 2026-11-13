@@ -127,6 +127,36 @@
     &:hover .o-llm-copy-btn {
         opacity: 0.6;
     }
+    // UX (d4) 2026-11-13 — thumbs feedback next to the copy button, same
+    // hover-reveal; a cast vote stays visible.
+    .o-llm-vote-btn {
+        position: absolute;
+        top: 2px;
+        right: 44px;
+        z-index: 1;
+        padding: 2px 6px;
+        font-size: 0.75rem;
+        line-height: 1;
+        border-radius: 6px;
+        background-color: var(--bs-body-bg, #fff);
+        border: 1px solid rgba(0, 0, 0, 0.08);
+        opacity: 0;
+        transition: opacity 0.15s ease-in-out;
+        cursor: pointer;
+
+        & + .o-llm-vote-btn {
+            right: 76px;
+        }
+        &:hover, &:focus-visible, &.o-llm-voted {
+            opacity: 1;
+        }
+    }
+    &:hover .o-llm-vote-btn {
+        opacity: 0.6;
+    }
+    &:hover .o-llm-vote-btn.o-llm-voted {
+        opacity: 1;
+    }
 }
 
 // P-CHAT M1 — markdown body styling for assistant answers.
