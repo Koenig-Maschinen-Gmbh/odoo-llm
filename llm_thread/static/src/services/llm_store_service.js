@@ -1494,6 +1494,41 @@ export const llmStoreService = {
                 this._armLiveness(threadId);
             },
 
+            /**
+             * Remove this turn's progress notes ("🤔 Analyzing your
+             * request…", tool/expert progress lines) from the thread view
+             * when the run ends — the same messages a reload hides
+             * (``mail.message._message_fetch`` shows only messages with an
+             * ``llm_role``). Only role-less notifications AFTER the last
+             * question are removed (browser check 2026-11-13 07:32Z: the note
+             * stayed between question and answer until a reload).
+             *
+             * @param {number} threadId
+             */
+            _removeTurnProgressNotes(threadId) {
+                const thread = mailStore.Thread.get({ model: "llm.thread", id: threadId });
+                const messages = thread?.messages ? [...thread.messages] : [];
+                let lastQuestionId = 0;
+                for (const msg of messages) {
+                    if (msg.llm_role === "user" && typeof msg.id === "number" && msg.id > lastQuestionId) {
+                        lastQuestionId = msg.id;
+                    }
+                }
+                if (!lastQuestionId) {
+                    return;
+                }
+                for (const msg of messages) {
+                    if (
+                        !msg.llm_role &&
+                        msg.message_type === "notification" &&
+                        typeof msg.id === "number" &&
+                        msg.id > lastQuestionId
+                    ) {
+                        thread.messages.delete(msg);
+                    }
+                }
+            },
+
             setThreadRunState(threadId, vals) {
                 if (!threadId) {
                     return;
@@ -1503,6 +1538,7 @@ export const llmStoreService = {
                 if (vals && TERMINAL_RUN_STATES.has(vals.state)) {
                     this._clearLive(threadId);
                     this._disarmLiveness(threadId);
+                    this._removeTurnProgressNotes(threadId);
                 } else if (vals && ["running", "pending"].includes(vals.state)) {
                     if (!["running", "pending"].includes(prev.state)) {
                         this._lastEventAt[threadId] = Date.now();

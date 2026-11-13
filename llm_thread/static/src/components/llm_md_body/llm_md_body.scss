@@ -144,12 +144,6 @@
         transition: opacity 0.15s ease-in-out;
         cursor: pointer;
 
-        &.o-llm-vote-down {
-            right: 76px;
-        }
-        &.o-llm-regen-btn {
-            right: 108px;
-        }
         &.o-llm-edit-btn {
             right: 12px;
         }
@@ -162,6 +156,24 @@
     }
     &:hover .o-llm-vote-btn.o-llm-voted {
         opacity: 1;
+    }
+    // Action row under the final answer (thumbs, regenerate): in the flow,
+    // never under koenig_ai_files' top-right file actions; dimmed until
+    // hover, a cast vote stays fully visible.
+    .o-llm-answer-actions .o-llm-answer-action {
+        font-size: 0.8rem;
+        line-height: 1;
+        opacity: 0.45;
+        transition: opacity 0.15s ease-in-out;
+
+        &:hover,
+        &:focus-visible,
+        &.o-llm-voted {
+            opacity: 1;
+        }
+    }
+    &:hover .o-llm-answer-actions .o-llm-answer-action {
+        opacity: 0.8;
     }
 }
 
