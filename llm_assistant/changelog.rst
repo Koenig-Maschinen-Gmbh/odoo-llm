@@ -1,3 +1,11 @@
+18.0.1.28.1 (2026-11-13)
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+* [KOENIG][ADD] German translation: ``i18n/de.po`` + POT (340 entries), König
+  translation pipeline (termbase, placeholder guards, oca-checks-po /
+  msgfmt -c / 0 untranslated), reviewed by hand; terms as in the
+  ``llm_thread`` / ``llm_knowledge`` German translation (Tool, Thread, Einbettung).
+
 18.0.1.28.0 (2026-11-12)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 

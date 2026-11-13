@@ -1,0 +1,727 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* llm
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 18.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-13 07:27+0000\n"
+"PO-Revision-Date: 2026-11-13 07:27+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: llm
+#. odoo-python
+#: code:addons/llm/wizards/fetch_models_wizard.py:0
+msgid "%d models have been imported/updated."
+msgstr ""
+
+#. module: llm
+#: model_terms:ir.ui.view,arch_db:llm.view_fetch_models_wizard
+msgid ""
+"<i class=\"fa fa-info-circle\"/>\n"
+"                            Select the models you want to import or update. New models will be created, and existing ones will be updated if modified."
+msgstr ""
+
+#. module: llm
+#: model:ir.ui.menu,name:llm.menu_llm_ai_services
+msgid "AI Services"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,field_description:llm.field_llm_model__message_needaction
+#: model:ir.model.fields,field_description:llm.field_llm_provider__message_needaction
+#: model:ir.model.fields,field_description:llm.field_llm_publisher__message_needaction
+msgid "Action Needed"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,field_description:llm.field_llm_model__active
+#: model:ir.model.fields,field_description:llm.field_llm_provider__active
+msgid "Active"
+msgstr ""
+
+#. module: llm
+#: model_terms:ir.actions.act_window,help:llm.llm_publisher_action
+msgid "Add publishers like OpenAI, Anthropic, Meta, Google, etc."
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,field_description:llm.field_llm_provider__api_base
+msgid "Api Base"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,field_description:llm.field_llm_provider__api_key
+msgid "Api Key"
+msgstr ""
+
+#. module: llm
+#: model_terms:ir.ui.view,arch_db:llm.llm_model_view_search
+msgid "Archived"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,field_description:llm.field_llm_model__message_attachment_count
+#: model:ir.model.fields,field_description:llm.field_llm_provider__message_attachment_count
+#: model:ir.model.fields,field_description:llm.field_llm_publisher__message_attachment_count
+msgid "Attachment Count"
+msgstr ""
+
+#. module: llm
+#. odoo-python
+#: code:addons/llm/models/mail_message.py:0
+msgid "Audio files are not yet supported"
+msgstr ""
+
+#. module: llm
+#: model_terms:ir.ui.view,arch_db:llm.view_fetch_models_wizard
+msgid "Cancel"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,field_description:llm.field_llm_provider__company_id
+msgid "Company"
+msgstr ""
+
+#. module: llm
+#: model:ir.ui.menu,name:llm.menu_llm_config
+msgid "Configuration"
+msgstr ""
+
+#. module: llm
+#: model_terms:ir.actions.act_window,help:llm.llm_provider_action
+msgid ""
+"Configure providers like OpenAI, Anthropic, or Ollama to enable AI features."
+msgstr ""
+
+#. module: llm
+#: model_terms:ir.actions.act_window,help:llm.llm_provider_action
+msgid "Create your first LLM provider!"
+msgstr ""
+
+#. module: llm
+#: model_terms:ir.actions.act_window,help:llm.llm_publisher_action
+msgid "Create your first LLM publisher!"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,field_description:llm.field_llm_fetch_models_line__create_uid
+#: model:ir.model.fields,field_description:llm.field_llm_fetch_models_wizard__create_uid
+#: model:ir.model.fields,field_description:llm.field_llm_model__create_uid
+#: model:ir.model.fields,field_description:llm.field_llm_provider__create_uid
+#: model:ir.model.fields,field_description:llm.field_llm_publisher__create_uid
+msgid "Created by"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,field_description:llm.field_llm_fetch_models_line__create_date
+#: model:ir.model.fields,field_description:llm.field_llm_fetch_models_wizard__create_date
+#: model:ir.model.fields,field_description:llm.field_llm_model__create_date
+#: model:ir.model.fields,field_description:llm.field_llm_provider__create_date
+#: model:ir.model.fields,field_description:llm.field_llm_publisher__create_date
+msgid "Created on"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,help:llm.field_llm_model__last_message_note_datetime
+#: model:ir.model.fields,help:llm.field_llm_provider__last_message_note_datetime
+#: model:ir.model.fields,help:llm.field_llm_publisher__last_message_note_datetime
+msgid ""
+"Date and time of the last email or comment posted in the chatter. Defaults "
+"to record creation date. Automatically updated when posting messages. Does "
+"not track notifications or system messages."
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,field_description:llm.field_llm_model__default
+msgid "Default"
+msgstr ""
+
+#. module: llm
+#: model_terms:ir.ui.view,arch_db:llm.llm_model_view_search
+msgid "Default Models"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,field_description:llm.field_llm_publisher__description
+#: model_terms:ir.ui.view,arch_db:llm.llm_publisher_view_form
+msgid "Description"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,field_description:llm.field_llm_fetch_models_line__details
+#: model:ir.model.fields,field_description:llm.field_llm_model__details
+msgid "Details"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,field_description:llm.field_llm_fetch_models_line__display_name
+#: model:ir.model.fields,field_description:llm.field_llm_fetch_models_wizard__display_name
+#: model:ir.model.fields,field_description:llm.field_llm_model__display_name
+#: model:ir.model.fields,field_description:llm.field_llm_provider__display_name
+#: model:ir.model.fields,field_description:llm.field_llm_publisher__display_name
+msgid "Display Name"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.constraint,message:llm.constraint_llm_fetch_models_line_unique_model_per_wizard
+msgid "Each model can only be listed once per import."
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,help:llm.field_mail_mail__is_error
+#: model:ir.model.fields,help:llm.field_mail_message__is_error
+msgid "Error messages are shown to users but excluded from LLM context"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields.selection,name:llm.selection__llm_fetch_models_line__status__existing
+msgid "Existing"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,field_description:llm.field_llm_fetch_models_line__existing_model_id
+msgid "Existing Model"
+msgstr ""
+
+#. module: llm
+#: model_terms:ir.ui.view,arch_db:llm.llm_provider_view_form
+msgid "Fetch Models"
+msgstr ""
+
+#. module: llm
+#: model_terms:ir.ui.view,arch_db:llm.llm_model_view_form
+msgid "Fetch This Model Update"
+msgstr ""
+
+#. module: llm
+#: model_terms:ir.ui.view,arch_db:llm.llm_model_view_form
+msgid ""
+"Fetch the latest information for this specific model from the provider."
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,field_description:llm.field_llm_model__message_follower_ids
+#: model:ir.model.fields,field_description:llm.field_llm_provider__message_follower_ids
+#: model:ir.model.fields,field_description:llm.field_llm_publisher__message_follower_ids
+msgid "Followers"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,field_description:llm.field_llm_model__message_partner_ids
+#: model:ir.model.fields,field_description:llm.field_llm_provider__message_partner_ids
+#: model:ir.model.fields,field_description:llm.field_llm_publisher__message_partner_ids
+msgid "Followers (Partners)"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,field_description:llm.field_llm_publisher__frontier
+msgid "Frontier"
+msgstr ""
+
+#. module: llm
+#: model_terms:ir.ui.view,arch_db:llm.llm_publisher_view_search
+msgid "Frontier AI"
+msgstr ""
+
+#. module: llm
+#: model_terms:ir.ui.view,arch_db:llm.llm_publisher_view_search
+msgid "Frontier Status"
+msgstr ""
+
+#. module: llm
+#: model_terms:ir.ui.view,arch_db:llm.llm_model_view_search
+#: model_terms:ir.ui.view,arch_db:llm.llm_publisher_view_search
+msgid "Group By"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,field_description:llm.field_llm_model__has_message
+#: model:ir.model.fields,field_description:llm.field_llm_provider__has_message
+#: model:ir.model.fields,field_description:llm.field_llm_publisher__has_message
+msgid "Has Message"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,field_description:llm.field_llm_fetch_models_line__id
+#: model:ir.model.fields,field_description:llm.field_llm_fetch_models_wizard__id
+#: model:ir.model.fields,field_description:llm.field_llm_model__id
+#: model:ir.model.fields,field_description:llm.field_llm_provider__id
+#: model:ir.model.fields,field_description:llm.field_llm_publisher__id
+msgid "ID"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,help:llm.field_llm_model__message_needaction
+#: model:ir.model.fields,help:llm.field_llm_provider__message_needaction
+#: model:ir.model.fields,help:llm.field_llm_publisher__message_needaction
+msgid "If checked, new messages require your attention."
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,help:llm.field_llm_model__message_has_error
+#: model:ir.model.fields,help:llm.field_llm_provider__message_has_error
+#: model:ir.model.fields,help:llm.field_llm_publisher__message_has_error
+msgid "If checked, some messages have a delivery error."
+msgstr ""
+
+#. module: llm
+#: model:ir.model,name:llm.model_llm_fetch_models_wizard
+msgid "Import LLM Models"
+msgstr ""
+
+#. module: llm
+#. odoo-python
+#: code:addons/llm/models/llm_provider.py:0
+msgid "Import Models"
+msgstr ""
+
+#. module: llm
+#: model_terms:ir.ui.view,arch_db:llm.view_fetch_models_wizard
+msgid "Import Selected Models"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,help:llm.field_llm_publisher__official
+msgid "Indicates if this is an official model publisher"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,help:llm.field_llm_publisher__frontier
+msgid "Indicates if this publisher is working on frontier AI models"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,field_description:llm.field_mail_mail__is_error
+#: model:ir.model.fields,field_description:llm.field_mail_message__is_error
+msgid "Is Error Message"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,field_description:llm.field_llm_model__message_is_follower
+#: model:ir.model.fields,field_description:llm.field_llm_provider__message_is_follower
+#: model:ir.model.fields,field_description:llm.field_llm_publisher__message_is_follower
+msgid "Is Follower"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,field_description:llm.field_mail_mail__body_json
+#: model:ir.model.fields,field_description:llm.field_mail_message__body_json
+msgid "JSON Body"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,help:llm.field_mail_mail__body_json
+#: model:ir.model.fields,help:llm.field_mail_message__body_json
+msgid "JSON data for tool messages and other structured content"
+msgstr ""
+
+#. module: llm
+#: model:ir.ui.menu,name:llm.menu_llm_root
+msgid "König Intelligence"
+msgstr ""
+
+#. module: llm
+#: model:ir.module.category,name:llm.module_category_llm
+msgid "LLM"
+msgstr ""
+
+#. module: llm
+#: model:mail.message.subtype,name:llm.mt_assistant
+msgid "LLM Assistant"
+msgstr ""
+
+#. module: llm
+#: model:res.groups,name:llm.group_llm_manager
+msgid "LLM Manager"
+msgstr ""
+
+#. module: llm
+#: model:ir.model,name:llm.model_llm_model
+msgid "LLM Model"
+msgstr ""
+
+#. module: llm
+#: model:ir.model,name:llm.model_llm_fetch_models_line
+msgid "LLM Model Import Line"
+msgstr ""
+
+#. module: llm
+#: model:ir.actions.act_window,name:llm.llm_model_action
+msgid "LLM Models"
+msgstr ""
+
+#. module: llm
+#: model:ir.model,name:llm.model_llm_provider
+msgid "LLM Provider"
+msgstr ""
+
+#. module: llm
+#: model:ir.actions.act_window,name:llm.llm_provider_action
+msgid "LLM Providers"
+msgstr ""
+
+#. module: llm
+#: model:ir.model,name:llm.model_llm_publisher
+msgid "LLM Publisher"
+msgstr ""
+
+#. module: llm
+#: model:ir.actions.act_window,name:llm.llm_publisher_action
+msgid "LLM Publishers"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,field_description:llm.field_mail_mail__llm_role
+#: model:ir.model.fields,field_description:llm.field_mail_message__llm_role
+msgid "LLM Role"
+msgstr ""
+
+#. module: llm
+#: model:mail.message.subtype,name:llm.mt_system
+msgid "LLM System"
+msgstr ""
+
+#. module: llm
+#: model:mail.message.subtype,name:llm.mt_tool
+msgid "LLM Tool"
+msgstr ""
+
+#. module: llm
+#: model:mail.message.subtype,name:llm.mt_user
+msgid "LLM User"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,field_description:llm.field_llm_model__last_message_note_datetime
+#: model:ir.model.fields,field_description:llm.field_llm_provider__last_message_note_datetime
+#: model:ir.model.fields,field_description:llm.field_llm_publisher__last_message_note_datetime
+msgid "Last Message/Note Date"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,field_description:llm.field_llm_fetch_models_line__write_uid
+#: model:ir.model.fields,field_description:llm.field_llm_fetch_models_wizard__write_uid
+#: model:ir.model.fields,field_description:llm.field_llm_model__write_uid
+#: model:ir.model.fields,field_description:llm.field_llm_provider__write_uid
+#: model:ir.model.fields,field_description:llm.field_llm_publisher__write_uid
+msgid "Last Updated by"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,field_description:llm.field_llm_fetch_models_line__write_date
+#: model:ir.model.fields,field_description:llm.field_llm_fetch_models_wizard__write_date
+#: model:ir.model.fields,field_description:llm.field_llm_model__write_date
+#: model:ir.model.fields,field_description:llm.field_llm_provider__write_date
+#: model:ir.model.fields,field_description:llm.field_llm_publisher__write_date
+msgid "Last Updated on"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,field_description:llm.field_llm_publisher__logo
+msgid "Logo"
+msgstr ""
+
+#. module: llm
+#: model:ir.module.category,description:llm.module_category_llm
+msgid "Manage access to LLM features"
+msgstr ""
+
+#. module: llm
+#: model:ir.model,name:llm.model_mail_message
+msgid "Message"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,field_description:llm.field_llm_model__message_has_error
+#: model:ir.model.fields,field_description:llm.field_llm_provider__message_has_error
+#: model:ir.model.fields,field_description:llm.field_llm_publisher__message_has_error
+msgid "Message Delivery error"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,field_description:llm.field_llm_model__message_ids
+#: model:ir.model.fields,field_description:llm.field_llm_provider__message_ids
+#: model:ir.model.fields,field_description:llm.field_llm_publisher__message_ids
+msgid "Messages"
+msgstr ""
+
+#. module: llm
+#. odoo-python
+#: code:addons/llm/models/llm_provider.py:0
+msgid "Method '%s' not implemented for service '%s' on target '%s'"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,field_description:llm.field_llm_publisher__model_count
+msgid "Model Count"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,field_description:llm.field_llm_model__model_info
+msgid "Model Info"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,field_description:llm.field_llm_fetch_models_line__name
+#: model_terms:ir.ui.view,arch_db:llm.llm_model_view_form
+msgid "Model Name"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,field_description:llm.field_llm_fetch_models_line__model_use
+#: model:ir.model.fields,field_description:llm.field_llm_model__model_use
+msgid "Model Use"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,field_description:llm.field_llm_fetch_models_wizard__line_ids
+#: model:ir.model.fields,field_description:llm.field_llm_provider__model_ids
+#: model:ir.model.fields,field_description:llm.field_llm_publisher__model_ids
+#: model:ir.ui.menu,name:llm.menu_llm_model
+#: model_terms:ir.ui.view,arch_db:llm.llm_provider_view_form
+#: model_terms:ir.ui.view,arch_db:llm.llm_publisher_view_form
+msgid "Models"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,field_description:llm.field_llm_fetch_models_wizard__model_count
+msgid "Models Found"
+msgstr ""
+
+#. module: llm
+#: model_terms:ir.actions.act_window,help:llm.llm_model_action
+msgid "Models will be automatically created when you configure a provider."
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields.selection,name:llm.selection__llm_fetch_models_line__status__modified
+msgid "Modified"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,field_description:llm.field_llm_fetch_models_wizard__modified_count
+msgid "Modified Models"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,field_description:llm.field_llm_model__name
+#: model:ir.model.fields,field_description:llm.field_llm_provider__name
+#: model:ir.model.fields,field_description:llm.field_llm_publisher__name
+msgid "Name"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields.selection,name:llm.selection__llm_fetch_models_line__status__new
+msgid "New"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,field_description:llm.field_llm_fetch_models_wizard__new_count
+msgid "New Models"
+msgstr ""
+
+#. module: llm
+#: model_terms:ir.actions.act_window,help:llm.llm_model_action
+msgid "No models found!"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,field_description:llm.field_llm_model__message_needaction_counter
+#: model:ir.model.fields,field_description:llm.field_llm_provider__message_needaction_counter
+#: model:ir.model.fields,field_description:llm.field_llm_publisher__message_needaction_counter
+msgid "Number of Actions"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,field_description:llm.field_llm_model__message_has_error_counter
+#: model:ir.model.fields,field_description:llm.field_llm_provider__message_has_error_counter
+#: model:ir.model.fields,field_description:llm.field_llm_publisher__message_has_error_counter
+msgid "Number of errors"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,help:llm.field_llm_model__message_needaction_counter
+#: model:ir.model.fields,help:llm.field_llm_provider__message_needaction_counter
+#: model:ir.model.fields,help:llm.field_llm_publisher__message_needaction_counter
+msgid "Number of messages requiring action"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,help:llm.field_llm_model__message_has_error_counter
+#: model:ir.model.fields,help:llm.field_llm_provider__message_has_error_counter
+#: model:ir.model.fields,help:llm.field_llm_publisher__message_has_error_counter
+msgid "Number of messages with delivery error"
+msgstr ""
+
+#. module: llm
+#. odoo-python
+#: code:addons/llm/models/mail_message.py:0
+msgid "Office documents must be converted to PDF first"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,field_description:llm.field_llm_publisher__official
+msgid "Official"
+msgstr ""
+
+#. module: llm
+#: model_terms:ir.ui.view,arch_db:llm.llm_publisher_view_search
+msgid "Official Publishers"
+msgstr ""
+
+#. module: llm
+#: model_terms:ir.ui.view,arch_db:llm.llm_publisher_view_search
+msgid "Official Status"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,field_description:llm.field_llm_model__parameters
+msgid "Parameters"
+msgstr ""
+
+#. module: llm
+#. odoo-python
+#: code:addons/llm/wizards/fetch_models_wizard.py:0
+msgid "Please select at least one model to import."
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,field_description:llm.field_llm_fetch_models_wizard__provider_id
+#: model:ir.model.fields,field_description:llm.field_llm_model__provider_id
+#: model_terms:ir.ui.view,arch_db:llm.llm_model_view_search
+msgid "Provider"
+msgstr ""
+
+#. module: llm
+#: model_terms:ir.ui.view,arch_db:llm.llm_provider_view_form
+msgid "Provider Name"
+msgstr ""
+
+#. module: llm
+#. odoo-python
+#: code:addons/llm/models/llm_provider.py:0
+msgid "Provider service not configured"
+msgstr ""
+
+#. module: llm
+#: model:ir.ui.menu,name:llm.menu_llm_provider
+msgid "Providers"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,field_description:llm.field_llm_model__publisher_id
+msgid "Publisher"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,field_description:llm.field_llm_publisher__meta
+msgid "Publisher Metadata"
+msgstr ""
+
+#. module: llm
+#: model_terms:ir.ui.view,arch_db:llm.llm_publisher_view_form
+msgid "Publisher Name"
+msgstr ""
+
+#. module: llm
+#: model_terms:ir.ui.view,arch_db:llm.llm_publisher_view_form
+msgid "Publisher description..."
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,help:llm.field_llm_publisher__logo
+msgid "Publisher logo"
+msgstr ""
+
+#. module: llm
+#: model:ir.ui.menu,name:llm.menu_llm_publisher
+msgid "Publishers"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,field_description:llm.field_llm_fetch_models_line__selected
+msgid "Selected"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,field_description:llm.field_llm_provider__service
+msgid "Service"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,field_description:llm.field_llm_fetch_models_line__status
+msgid "Status"
+msgstr ""
+
+#. module: llm
+#. odoo-python
+#: code:addons/llm/wizards/fetch_models_wizard.py:0
+msgid "Success"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,field_description:llm.field_llm_model__template
+msgid "Template"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,help:llm.field_mail_mail__llm_role
+#: model:ir.model.fields,help:llm.field_mail_message__llm_role
+msgid "The LLM role for this message (user, assistant, tool, system)"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,help:llm.field_llm_model__publisher_id
+msgid "The organization or entity that published this model"
+msgstr ""
+
+#. module: llm
+#. odoo-python
+#: code:addons/llm/models/llm_provider.py:0
+msgid "The provider name must be unique (case-insensitive)."
+msgstr ""
+
+#. module: llm
+#. odoo-python
+#: code:addons/llm/models/mail_message.py:0
+msgid "This model does not support PDFs"
+msgstr ""
+
+#. module: llm
+#. odoo-python
+#: code:addons/llm/models/mail_message.py:0
+msgid "This model does not support images"
+msgstr ""
+
+#. module: llm
+#: model:ir.ui.menu,name:llm.menu_llm_training_generation
+msgid "Training & Generation"
+msgstr ""
+
+#. module: llm
+#: model_terms:ir.ui.view,arch_db:llm.llm_model_view_search
+msgid "Usage"
+msgstr ""
+
+#. module: llm
+#. odoo-python
+#: code:addons/llm/models/mail_message.py:0
+msgid "Video files are not supported"
+msgstr ""
+
+#. module: llm
+#: model:ir.model.fields,field_description:llm.field_llm_fetch_models_line__wizard_id
+msgid "Wizard"
+msgstr ""
+
+#. module: llm
+#: model_terms:ir.ui.view,arch_db:llm.llm_provider_view_form
+msgid "http://localhost:11434"
+msgstr ""
