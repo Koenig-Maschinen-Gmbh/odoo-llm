@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 18.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-05 08:33+0000\n"
+"POT-Creation-Date: 2026-11-13 07:21+0000\n"
 "PO-Revision-Date: 2026-11-05 08:33+0000\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -262,6 +262,7 @@ msgstr "Aufruf: %s"
 #: code:addons/llm_thread/static/src/components/llm_bulk_tag_dialog/llm_bulk_tag_dialog.xml:0
 #: code:addons/llm_thread/static/src/components/llm_related_record/llm_record_picker_dialog.xml:0
 #: code:addons/llm_thread/static/src/components/llm_thread_header/llm_thread_header.xml:0
+#: code:addons/llm_thread/static/src/patches/message_patch.xml:0
 msgid "Cancel"
 msgstr "Abbrechen"
 
@@ -588,6 +589,18 @@ msgstr "Erledigt"
 
 #. module: llm_thread
 #. odoo-javascript
+#: code:addons/llm_thread/static/src/patches/message_patch.xml:0
+msgid "Edit question"
+msgstr "Frage bearbeiten"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/patches/message_patch.xml:0
+msgid "Edited question"
+msgstr "Bearbeitete Frage"
+
+#. module: llm_thread
+#. odoo-javascript
 #. odoo-python
 #: code:addons/llm_thread/models/llm_thread.py:0
 #: code:addons/llm_thread/static/src/components/llm_tool_message/llm_tool_message.xml:0
@@ -657,6 +670,12 @@ msgid "Has Message"
 msgstr "Hat eine Nachricht"
 
 #. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/patches/message_patch.xml:0
+msgid "Helpful"
+msgstr "Hilfreich"
+
+#. module: llm_thread
 #: model:ir.model.fields,field_description:llm_thread.field_llm_thread__id
 #: model:ir.model.fields,field_description:llm_thread.field_llm_thread_tag__id
 msgid "ID"
@@ -683,6 +702,12 @@ msgstr "Wenn aktiviert, benötigen neue Nachrichten Ihre Aufmerksamkeit."
 msgid "If checked, some messages have a delivery error."
 msgstr ""
 "Wenn aktiviert, weisen einige Nachrichten einen Zustellungsfehler auf."
+
+#. module: llm_thread
+#. odoo-python
+#: code:addons/llm_thread/models/llm_thread.py:0
+msgid "Invalid message to answer again."
+msgstr "Ungültige Nachricht zum erneuten Beantworten."
 
 #. module: llm_thread
 #. odoo-python
@@ -927,6 +952,12 @@ msgid "No tools available"
 msgstr "Keine Tools verfügbar"
 
 #. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/patches/message_patch.xml:0
+msgid "Not helpful"
+msgstr "Nicht hilfreich"
+
+#. module: llm_thread
 #: model:ir.model.fields,field_description:llm_thread.field_llm_thread__message_needaction_counter
 msgid "Number of Actions"
 msgstr "Anzahl der Aktionen"
@@ -951,6 +982,12 @@ msgstr "Anzahl der Nachrichten mit Zustellungsfehler"
 #: code:addons/llm_thread/static/src/components/llm_sidebar/llm_sidebar.js:0
 msgid "Older"
 msgstr "Älter"
+
+#. module: llm_thread
+#. odoo-python
+#: code:addons/llm_thread/models/llm_thread.py:0
+msgid "Only a question of this conversation can be answered again."
+msgstr "Nur eine Frage dieser Unterhaltung kann erneut beantwortet werden."
 
 #. module: llm_thread
 #. odoo-javascript
@@ -1027,6 +1064,12 @@ msgstr "Datensatzoptionen"
 #: code:addons/llm_thread/static/src/services/llm_store_service.js:0
 msgid "Record unlinked from conversation successfully."
 msgstr "Verknüpfung des Datensatzes mit der Unterhaltung aufgehoben."
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/patches/message_patch.xml:0
+msgid "Regenerate answer"
+msgstr "Antwort neu generieren"
 
 #. module: llm_thread
 #: model:ir.model.fields,field_description:llm_thread.field_llm_thread__res_id
@@ -1144,6 +1187,12 @@ msgstr "Ausgewählter Datensatz"
 
 #. module: llm_thread
 #. odoo-javascript
+#: code:addons/llm_thread/static/src/patches/message_patch.xml:0
+msgid "Send"
+msgstr "Senden"
+
+#. module: llm_thread
+#. odoo-javascript
 #: code:addons/llm_thread/static/src/components/llm_sidebar/llm_sidebar.xml:0
 msgid "Show archived"
 msgstr "Archivierte anzeigen"
@@ -1228,6 +1277,18 @@ msgstr "Der KI-Lauf ist in „%s“ fehlgeschlagen"
 
 #. module: llm_thread
 #. odoo-javascript
+#: code:addons/llm_thread/static/src/services/llm_store_service.js:0
+msgid "The answer could not be regenerated."
+msgstr "Die Antwort konnte nicht neu generiert werden."
+
+#. module: llm_thread
+#. odoo-python
+#: code:addons/llm_thread/models/llm_thread.py:0
+msgid "The edited question is empty."
+msgstr "Die bearbeitete Frage ist leer."
+
+#. module: llm_thread
+#. odoo-javascript
 #: code:addons/llm_thread/static/src/client_actions/llm_chat_client_action.js:0
 msgid ""
 "The requested conversation could not be found. Showing your recent "
@@ -1239,6 +1300,15 @@ msgstr ""
 #. module: llm_thread
 #. odoo-python
 #: code:addons/llm_thread/models/llm_thread.py:0
+msgid "There is no question to answer again in this conversation."
+msgstr ""
+"In dieser Unterhaltung gibt es keine Frage, die erneut beantwortet werden "
+"kann."
+
+#. module: llm_thread
+#. odoo-python
+#: code:addons/llm_thread/models/llm_thread.py:0
+#: code:addons/llm_thread/tests/test_german_translation.py:0
 msgid "These files will be skipped."
 msgstr "Diese Dateien werden übersprungen."
 
@@ -1263,6 +1333,12 @@ msgid ""
 msgstr ""
 "Dieses Gespräch generiert gerade eine Antwort. Bitte warten Sie, bis die "
 "Antwort fertiggestellt ist, bevor Sie eine weitere Nachricht senden."
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/patches/message_patch.js:0
+msgid "Thought for %s s"
+msgstr "Nachgedacht für %s s"
 
 #. module: llm_thread
 #. odoo-javascript
@@ -1426,6 +1502,7 @@ msgstr "Verknüpfung dieses Datensatzes mit dem Chat aufheben"
 #. module: llm_thread
 #. odoo-python
 #: code:addons/llm_thread/models/llm_thread.py:0
+#: code:addons/llm_thread/tests/test_german_translation.py:0
 msgid "Unsupported file(s)"
 msgstr "Nicht unterstützte Datei(en)"
 
@@ -1451,6 +1528,12 @@ msgstr "Benutzer"
 #: model:ir.model.fields,field_description:llm_thread.field_mail_message__user_vote
 msgid "User Vote"
 msgstr "Bewertung des Benutzers"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_thread_hud/llm_thread_hud.js:0
+msgid "Using %s…"
+msgstr "%s wird verwendet …"
 
 #. module: llm_thread
 #: model:ir.model.fields,help:llm_thread.field_mail_mail__user_vote
@@ -1502,6 +1585,12 @@ msgstr ""
 "löschen. Dies kann nicht rückgängig gemacht werden. Sind Sie absolut sicher?"
 
 #. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/patches/message_patch.js:0
+msgid "Your feedback could not be saved."
+msgstr "Ihr Feedback konnte nicht gespeichert werden."
+
+#. module: llm_thread
 #. odoo-python
 #: code:addons/llm_thread/models/llm_thread.py:0
 msgid ""
@@ -1525,8 +1614,26 @@ msgstr "Fehler"
 #. module: llm_thread
 #. odoo-javascript
 #: code:addons/llm_thread/static/src/components/llm_thread_hud/llm_thread_hud.xml:0
+msgid "errors"
+msgstr "Fehler"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_thread_hud/llm_thread_hud.xml:0
 msgid "expert"
 msgstr "Experte"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_thread_hud/llm_thread_hud.xml:0
+msgid "expert running"
+msgstr "aktiver Experte"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_thread_hud/llm_thread_hud.xml:0
+msgid "experts running"
+msgstr "aktive Experten"
 
 #. module: llm_thread
 #. odoo-javascript
@@ -1539,12 +1646,6 @@ msgstr "monatlich"
 #: code:addons/llm_thread/static/src/components/llm_thread_hud/llm_thread_hud.xml:0
 msgid "msgs)"
 msgstr "Nachr.)"
-
-#. module: llm_thread
-#. odoo-javascript
-#: code:addons/llm_thread/static/src/components/llm_thread_hud/llm_thread_hud.xml:0
-msgid "running"
-msgstr "laufend"
 
 #. module: llm_thread
 #. odoo-javascript
@@ -1599,5 +1700,14 @@ msgstr "Tool-Aufruf"
 #. module: llm_thread
 #. odoo-javascript
 #: code:addons/llm_thread/static/src/components/llm_thread_hud/llm_thread_hud.xml:0
+msgid "tool calls"
+msgstr "Tool-Aufrufe"
+
+#. module: llm_thread
+#. odoo-javascript
+#: code:addons/llm_thread/static/src/components/llm_thread_hud/llm_thread_hud.xml:0
 msgid "~ Estimated breakdown"
 msgstr "~ Geschätzte Aufschlüsselung"
+
+#~ msgid "running"
+#~ msgstr "laufend"
