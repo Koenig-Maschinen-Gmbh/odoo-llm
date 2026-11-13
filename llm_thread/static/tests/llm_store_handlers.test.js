@@ -713,3 +713,100 @@ describe("UX (e): reasoning timing for 'Thought for N s'", () => {
         expect(second.markdown).toBe("# A");
     });
 });
+
+// ---------------------------------------------------------------------------
+// UX (d2)/(d3) 2026-11-13 — regenerate / edit the last question
+// ---------------------------------------------------------------------------
+
+describe("UX (d2)/(d3): regenerate and edit the last question", () => {
+    function startWithRpc(result) {
+        const calls = [];
+        const mock = makeMockMailStore();
+        const subs = {};
+        const notes = [];
+        const store = llmStoreService.start(
+            {},
+            {
+                orm: {
+                    call: async (model, method, args, kwargs) => {
+                        calls.push({ model, method, args, kwargs });
+                        if (result instanceof Error) {
+                            throw result;
+                        }
+                        return result;
+                    },
+                },
+                "mail.store": mock,
+                notification: { add: (message, options) => notes.push({ message, options }) },
+                bus_service: { subscribe: (t, cb) => (subs[t] = cb), addEventListener: () => {} },
+                action: { doAction: () => {} },
+            }
+        );
+        return { store, mock, calls, notes };
+    }
+
+    async function withFakeEventSource(fn) {
+        const original = globalThis.EventSource;
+        const created = [];
+        globalThis.EventSource = class {
+            constructor(url) {
+                this.url = url;
+                created.push(this);
+            }
+            close() {}
+        };
+        try {
+            await fn(created);
+        } finally {
+            globalThis.EventSource = original;
+        }
+        return created;
+    }
+
+    test("regenerate removes the old answer and streams the same question again", async () => {
+        const { store, mock, calls } = startWithRpc({ message_id: 10, deleted_ids: [11, 12], message: { id: 10 } });
+        const thread = mock._addThread(1);
+        for (const m of [
+            { id: 10, model: "llm.thread", res_id: 1, llm_role: "user" },
+            { id: 11, model: "llm.thread", res_id: 1, llm_role: "tool" },
+            { id: 12, model: "llm.thread", res_id: 1, llm_role: "assistant" },
+        ]) {
+            mock._addMessage(m);
+            thread.messages.add(mock.Message.get(m.id));
+        }
+        const created = await withFakeEventSource(() => store.regenerateLast(1));
+        expect(calls[0].method).toBe("llm_prepare_regenerate");
+        expect(calls[0].args).toEqual([[1]]);
+        expect(calls[0].kwargs).toEqual({});
+        expect(thread.messages._arr.map((m) => m.id)).toEqual([10, store._transientStatusMsgIds[1]]);
+        expect(created.length).toBe(1);
+        expect(created[0].url.includes("regenerate_message_id=10")).toBe(true);
+        expect(created[0].url.includes("message=")).toBe(false);
+    });
+
+    test("edit sends the new text and updates the question in the store", async () => {
+        const { store, mock, calls } = startWithRpc({
+            message_id: 10,
+            deleted_ids: [12],
+            message: { id: 10, model: "llm.thread", res_id: 1, llm_role: "user", body: "<p>Edited</p>" },
+        });
+        const thread = mock._addThread(1);
+        mock._addMessage({ id: 10, model: "llm.thread", res_id: 1, llm_role: "user", body: "<p>Old</p>" });
+        thread.messages.add(mock.Message.get(10));
+        await withFakeEventSource(() => store.regenerateLast(1, "Edited"));
+        expect(calls[0].kwargs).toEqual({ new_body: "Edited" });
+        expect(mock.Message.get(10).body).toBe("<p>Edited</p>");
+    });
+
+    test("a refused regenerate shows the server's reason and streams nothing", async () => {
+        const error = new Error("rpc");
+        error.data = { message: "This conversation is still answering." };
+        const { store, mock, notes } = startWithRpc(error);
+        mock._addThread(1);
+        const created = await withFakeEventSource(() => store.regenerateLast(1));
+        expect(created.length).toBe(0);
+        expect(notes.length).toBe(1);
+        expect(notes[0].message).toBe("This conversation is still answering.");
+        expect(notes[0].options.type).toBe("danger");
+    });
+});

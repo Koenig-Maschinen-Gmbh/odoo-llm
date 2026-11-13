@@ -1,3 +1,24 @@
+18.0.1.45.0 (2026-11-13)
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+* [IMP] **Instant feedback on send**: the "Analyzing your request…" line
+  appears the moment the user sends (before: after the server's
+  ``orchestration_started``); it survives the echo of the user's own message
+  and is replaced by the first progress/assistant message.
+* [IMP] **"Thought for N s"**: the reasoning block shows how long the model
+  reasoned (first → last reasoning chunk, ``reasoningSeconds``); the store
+  keeps the other ``body_json`` keys while reasoning streams.
+* [IMP] **Thumbs feedback** on the final answer (``user_vote`` via
+  ``set_user_vote``, existing field, no UI before).
+* [FIX] ``mail.message.set_user_vote`` checks read access: any internal user
+  could vote on another user's thread (the write is sudo).
+* [IMP] **Regenerate / edit the last question**: ``llm.thread.
+  llm_prepare_regenerate(new_body=None)`` (thread owner; removes every
+  message after the last question; an edit replaces its text as plain text)
+  and ``generate(regenerate_message_id=…)`` answers that question without
+  posting it again. Regenerate button on the last answer, inline edit box on
+  the last question; both hidden while a run is active.
+
 18.0.1.44.1 (2026-11-12)
 ~~~~~~~~~~~~~~~~~~~~~~~~
 

@@ -232,7 +232,49 @@ export const llmStoreService = {
                 }
             },
 
-            async startLLMStreaming(threadId, message, attachmentIds = []) {
+            /**
+             * UX (d2)/(d3) 2026-11-13 — answer the last question again,
+             * optionally with an edited text. The server removes the old
+             * answer (``llm_prepare_regenerate``); the client drops those
+             * messages from the store and streams ``generate`` with
+             * ``regenerate_message_id`` (no second user message). A refusal
+             * (e.g. a run is still active) shows the server's reason.
+             *
+             * @param {number} threadId
+             * @param {string|null} newBody - edited question text, or null.
+             */
+            async regenerateLast(threadId, newBody = null) {
+                let result;
+                try {
+                    result = await orm.call(
+                        "llm.thread",
+                        "llm_prepare_regenerate",
+                        [[threadId]],
+                        newBody === null ? {} : { new_body: newBody }
+                    );
+                } catch (error) {
+                    notification.add(
+                        error?.data?.message || _t("The answer could not be regenerated."),
+                        { type: "danger" }
+                    );
+                    return;
+                }
+                const thread = mailStore.Thread.get({ model: "llm.thread", id: threadId });
+                for (const id of result.deleted_ids || []) {
+                    const msg = mailStore.Message.get(id);
+                    if (msg && thread) {
+                        thread.messages.delete(msg);
+                    }
+                }
+                if (newBody !== null && result.message) {
+                    mailStore.insert({ "mail.message": [result.message] }, { html: true });
+                }
+                await this.startLLMStreaming(threadId, null, [], {
+                    regenerateMessageId: result.message_id,
+                });
+            },
+
+            async startLLMStreaming(threadId, message, attachmentIds = [], options = {}) {
                 this.stopStreaming(threadId);
 
                 this.streamingThreads.add(threadId);
@@ -308,6 +350,9 @@ export const llmStoreService = {
                     }
                     if (attachmentIds.length > 0) {
                         url += `&attachment_ids=${attachmentIds.join(",")}`;
+                    }
+                    if (options.regenerateMessageId) {
+                        url += `&regenerate_message_id=${options.regenerateMessageId}`;
                     }
                     const eventSource = new EventSource(url);
 

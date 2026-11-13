@@ -142,6 +142,29 @@ export function getRunHealth(threadRunState) {
 }
 
 /**
+ * Whether ``message`` is the last message of ``messages`` that carries an
+ * ``llm_role`` (or, with ``role``, the last one of that role) — the answer
+ * that gets "Regenerate", the question that gets "Edit" (UX (d2)/(d3)).
+ *
+ * @param {Array|null} messages - The thread's messages, oldest first.
+ * @param {Object|null} message
+ * @param {string|null} role - "user" for the last question; null = any llm role.
+ * @returns {boolean}
+ */
+export function isLastLlmMessage(messages, message, role = null) {
+    if (!messages || !message) {
+        return false;
+    }
+    for (let i = messages.length - 1; i >= 0; i--) {
+        const candidate = messages[i];
+        if (role ? candidate.llm_role === role : Boolean(candidate.llm_role)) {
+            return candidate.id === message.id;
+        }
+    }
+    return false;
+}
+
+/**
  * The vote after a thumbs click (UX (d4)): clicking the active thumb clears
  * the vote, clicking the other one switches it.
  *

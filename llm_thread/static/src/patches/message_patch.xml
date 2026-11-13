@@ -145,7 +145,7 @@
                      (mail.message.user_vote via set_user_vote). -->
                 <button
           type="button"
-          class="o-llm-vote-btn btn btn-link text-muted d-print-none"
+          class="o-llm-vote-btn o-llm-vote-up btn btn-link text-muted d-print-none"
           t-att-class="{'o-llm-voted text-success': llmVote === 1}"
           title="Helpful"
           aria-label="Helpful"
@@ -156,7 +156,7 @@
                 </button>
                 <button
           type="button"
-          class="o-llm-vote-btn btn btn-link text-muted d-print-none"
+          class="o-llm-vote-btn o-llm-vote-down btn btn-link text-muted d-print-none"
           t-att-class="{'o-llm-voted text-danger': llmVote === -1}"
           title="Not helpful"
           aria-label="Not helpful"
@@ -165,6 +165,47 @@
         >
                     <i class="fa fa-thumbs-o-down" aria-hidden="true" />
                 </button>
+                <!-- UX (d2): answer the last question again. -->
+                <button
+          t-if="canRegenerateAnswer"
+          type="button"
+          class="o-llm-vote-btn o-llm-regen-btn btn btn-link text-muted d-print-none"
+          title="Regenerate answer"
+          aria-label="Regenerate answer"
+          t-on-click="onLlmRegenerate"
+        >
+                    <i class="fa fa-refresh" aria-hidden="true" />
+                </button>
+            </t>
+            <!-- UX (d3): edit the last question and answer it again. -->
+            <t t-if="canEditQuestion">
+                <button
+          t-if="!llmEditState.editing"
+          type="button"
+          class="o-llm-vote-btn o-llm-edit-btn btn btn-link text-muted d-print-none"
+          title="Edit question"
+          aria-label="Edit question"
+          t-on-click="onLlmEditStart"
+        >
+                    <i class="fa fa-pencil" aria-hidden="true" />
+                </button>
+                <div t-if="llmEditState.editing" class="o-llm-edit-box mt-2">
+                    <textarea
+            class="form-control form-control-sm"
+            rows="3"
+            t-model="llmEditState.text"
+            aria-label="Edited question"
+          />
+                    <div class="d-flex justify-content-end gap-2 mt-1">
+                        <button type="button" class="btn btn-sm btn-secondary" t-on-click="onLlmEditCancel">Cancel</button>
+                        <button
+              type="button"
+              class="btn btn-sm btn-primary"
+              t-att-disabled="!llmEditState.text.trim()"
+              t-on-click="onLlmEditSave"
+            >Send</button>
+                    </div>
+                </div>
             </t>
         </xpath>
     </t>

@@ -7,6 +7,7 @@ import {
     getPhaseLabel,
     getRunHealth,
     getVisibleRunSummary,
+    isLastLlmMessage,
     lastToolStep,
     nextVote,
     PHASE_LABELS,
@@ -421,5 +422,29 @@ describe("nextVote (UX (d4) thumbs feedback)", () => {
         expect(nextVote(-1, -1)).toBe(0);
         expect(nextVote(1, -1)).toBe(-1);
         expect(nextVote(undefined, 1)).toBe(1);
+    });
+});
+
+describe("isLastLlmMessage (UX (d2)/(d3) — which bubble gets Regenerate / Edit)", () => {
+    const msgs = [
+        { id: 1, llm_role: "user" },
+        { id: 2, llm_role: "assistant" },
+        { id: 3, llm_role: "user" },
+        { id: 4, llm_role: "tool" },
+        { id: 5, llm_role: "assistant" },
+        { id: 6 }, // progress line without llm_role
+    ];
+    test("the last llm message is the answer that can be regenerated", () => {
+        expect(isLastLlmMessage(msgs, msgs[4])).toBe(true);
+        expect(isLastLlmMessage(msgs, msgs[1])).toBe(false);
+    });
+    test("the last user message can be edited", () => {
+        expect(isLastLlmMessage(msgs, msgs[2], "user")).toBe(true);
+        expect(isLastLlmMessage(msgs, msgs[0], "user")).toBe(false);
+    });
+    test("empty or missing input is false", () => {
+        expect(isLastLlmMessage([], msgs[0])).toBe(false);
+        expect(isLastLlmMessage(null, msgs[0])).toBe(false);
+        expect(isLastLlmMessage(msgs, null)).toBe(false);
     });
 });

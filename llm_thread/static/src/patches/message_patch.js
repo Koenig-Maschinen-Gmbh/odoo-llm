@@ -1,7 +1,7 @@
 /** @odoo-module **/
 
 import { _t } from "@web/core/l10n/translation";
-import { nextVote, reasoningSeconds } from "../utils/llm_phase";
+import { isLastLlmMessage, nextVote, reasoningSeconds } from "../utils/llm_phase";
 import { LLMToolMessage } from "../components/llm_tool_message/llm_tool_message";
 import { Message } from "@mail/core/common/message";
 import { Message as MessageModel } from "@mail/core/common/message_model";
@@ -61,6 +61,8 @@ patch(Message.prototype, {
         // unconditionally, so this is created for every message (cheap); only
         // the assistant copy button reads it.
         this.llmCopyState = useState({ copied: false });
+        // UX (d3): inline edit box of the last question.
+        this.llmEditState = useState({ editing: false, text: "" });
 
         // FIX-4d: reasoning ("Thinking") block collapse state. manualOpen
         // starts null = auto (open while this message is the active
@@ -118,6 +120,66 @@ patch(Message.prototype, {
         } catch {
             // Clipboard API unavailable (non-secure context) — no-op.
         }
+    },
+
+    /** No run is active on this message's thread (UX (d2)/(d3)). */
+    get llmThreadIdle() {
+        const state = this.llmStore?.getThreadRunState(this.props.message?.res_id)?.state;
+        return state !== "running" && state !== "pending";
+    },
+
+    /** This final answer is the thread's last message → "Regenerate". */
+    get canRegenerateAnswer() {
+        const msg = this.props.message;
+        return (
+            this.isLLMMessage &&
+            this.llmRole === "assistant" &&
+            !this.isLLMStep &&
+            typeof msg?.id === "number" &&
+            msg.id > 0 &&
+            this.llmThreadIdle &&
+            isLastLlmMessage(msg.thread?.messages, msg)
+        );
+    },
+
+    /** This is the thread's last question → "Edit". */
+    get canEditQuestion() {
+        const msg = this.props.message;
+        return (
+            this.isLLMMessage &&
+            this.llmRole === "user" &&
+            typeof msg?.id === "number" &&
+            msg.id > 0 &&
+            this.llmThreadIdle &&
+            isLastLlmMessage(msg.thread?.messages, msg, "user")
+        );
+    },
+
+    /** Answer the last question again (UX (d2)). */
+    onLlmRegenerate() {
+        this.llmStore?.regenerateLast(this.props.message.res_id);
+    },
+
+    /** Open the inline edit box with the question's plain text (UX (d3)). */
+    onLlmEditStart() {
+        const tmp = document.createElement("div");
+        tmp.innerHTML = this.props.message?.body || "";
+        this.llmEditState.text = (tmp.textContent || "").trim();
+        this.llmEditState.editing = true;
+    },
+
+    onLlmEditCancel() {
+        this.llmEditState.editing = false;
+    },
+
+    /** Save the edited question and answer it again (UX (d3)). */
+    async onLlmEditSave() {
+        const text = this.llmEditState.text.trim();
+        if (!text) {
+            return;
+        }
+        this.llmEditState.editing = false;
+        await this.llmStore?.regenerateLast(this.props.message.res_id, text);
     },
 
     /** The stored thumbs vote of this answer: 1, -1 or 0 (UX (d4)). */

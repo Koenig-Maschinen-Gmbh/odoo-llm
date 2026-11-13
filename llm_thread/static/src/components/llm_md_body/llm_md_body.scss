@@ -144,8 +144,14 @@
         transition: opacity 0.15s ease-in-out;
         cursor: pointer;
 
-        & + .o-llm-vote-btn {
+        &.o-llm-vote-down {
             right: 76px;
+        }
+        &.o-llm-regen-btn {
+            right: 108px;
+        }
+        &.o-llm-edit-btn {
+            right: 12px;
         }
         &:hover, &:focus-visible, &.o-llm-voted {
             opacity: 1;
