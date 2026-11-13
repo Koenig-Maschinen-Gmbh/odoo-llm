@@ -146,11 +146,14 @@
                      Not in the top-right corner: koenig_ai_files' file/wiki
                      actions sit there (browser check 07:32Z: they covered and
                      caught the clicks). -->
-                <div class="o-llm-answer-actions d-flex align-items-center gap-1 mt-1 d-print-none">
+                <div
+          t-if="showAnswerActions"
+          class="o-llm-answer-actions d-flex align-items-center gap-1 mt-1 d-print-none"
+        >
                     <button
             type="button"
             class="o-llm-answer-action btn btn-link p-0 px-1"
-            t-att-class="llmVote === 1 ? 'o-llm-voted text-success' : 'text-muted'"
+            t-att-class="llmVote === 1 ? 'o-llm-voted o-llm-voted-up' : 'text-muted'"
             title="Helpful"
             aria-label="Helpful"
             t-att-aria-pressed="llmVote === 1 ? 'true' : 'false'"
@@ -161,7 +164,7 @@
                     <button
             type="button"
             class="o-llm-answer-action btn btn-link p-0 px-1"
-            t-att-class="llmVote === -1 ? 'o-llm-voted text-danger' : 'text-muted'"
+            t-att-class="llmVote === -1 ? 'o-llm-voted o-llm-voted-down' : 'text-muted'"
             title="Not helpful"
             aria-label="Not helpful"
             t-att-aria-pressed="llmVote === -1 ? 'true' : 'false'"

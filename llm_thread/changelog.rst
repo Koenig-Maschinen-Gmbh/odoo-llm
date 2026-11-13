@@ -1,3 +1,14 @@
+18.0.1.45.2 (2026-11-13)
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+* [FIX] A cast vote keeps its colour at rest: own classes
+  ``o-llm-voted-up`` / ``o-llm-voted-down`` instead of ``text-success`` /
+  ``text-danger``, which OCB greys on ``.btn-link`` until hover
+  (``bootstrap_review_backend.scss:122``).
+* [FIX] The last answer's action row stays hidden until the run ends
+  (``answerActionsVisible``) — it appeared on the streamed answer ~13 s early
+  (browser re-check 2026-11-13 09:57Z).
+
 18.0.1.45.1 (2026-11-13)
 ~~~~~~~~~~~~~~~~~~~~~~~~
 

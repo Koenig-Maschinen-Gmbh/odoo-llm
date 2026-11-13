@@ -8,6 +8,7 @@ import {
     getRunHealth,
     getVisibleRunSummary,
     isLastLlmMessage,
+    answerActionsVisible,
     lastToolStep,
     nextVote,
     PHASE_LABELS,
@@ -446,5 +447,19 @@ describe("isLastLlmMessage (UX (d2)/(d3) — which bubble gets Regenerate / Edit
         expect(isLastLlmMessage([], msgs[0])).toBe(false);
         expect(isLastLlmMessage(null, msgs[0])).toBe(false);
         expect(isLastLlmMessage(msgs, null)).toBe(false);
+    });
+});
+
+describe("answerActionsVisible (browser re-check 2026-11-13 09:57Z)", () => {
+    test("the last answer hides its action row while a run is active", () => {
+        expect(answerActionsVisible(true, "running")).toBe(false);
+        expect(answerActionsVisible(true, "pending")).toBe(false);
+    });
+    test("the last answer shows it when the run ended or none ran", () => {
+        expect(answerActionsVisible(true, "done")).toBe(true);
+        expect(answerActionsVisible(true, undefined)).toBe(true);
+    });
+    test("older answers keep their row during a run", () => {
+        expect(answerActionsVisible(false, "running")).toBe(true);
     });
 });

@@ -171,6 +171,15 @@
         &.o-llm-voted {
             opacity: 1;
         }
+        // Own classes, not text-success/text-danger: OCB greys
+        // `.btn-link.text-*` at rest with !important and colours it only on
+        // hover/focus (web/static/src/scss/bootstrap_review_backend.scss:122).
+        &.o-llm-voted-up {
+            color: $success;
+        }
+        &.o-llm-voted-down {
+            color: $danger;
+        }
     }
     &:hover .o-llm-answer-actions .o-llm-answer-action {
         opacity: 0.8;
