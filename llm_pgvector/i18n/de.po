@@ -1,0 +1,155 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* llm_pgvector
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 18.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-13 07:17+0000\n"
+"PO-Revision-Date: 2026-11-13 07:17+0000\n"
+"Last-Translator: Automatically generated\n"
+"Language-Team: none\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#. module: llm_pgvector
+#: model:ir.model.constraint,message:llm_pgvector.constraint_llm_knowledge_chunk_embedding_unique_chunk_embedding_model
+msgid "A chunk can only have one embedding per embedding model"
+msgstr "Ein Chunk kann pro Einbettungsmodell nur eine Einbettung haben"
+
+#. module: llm_pgvector
+#: model:ir.model.fields,field_description:llm_pgvector.field_llm_knowledge_chunk_embedding__chunk_id
+msgid "Chunk"
+msgstr "Chunk"
+
+#. module: llm_pgvector
+#: model:ir.actions.act_window,name:llm_pgvector.action_llm_knowledge_chunk_embedding
+#: model:ir.ui.menu,name:llm_pgvector.menu_llm_knowledge_chunk_embedding
+msgid "Chunk Embeddings"
+msgstr "Chunk-Einbettungen"
+
+#. module: llm_pgvector
+#: model_terms:ir.actions.act_window,help:llm_pgvector.action_llm_knowledge_chunk_embedding
+msgid ""
+"Chunk embeddings store vector representations of knowledge chunks for "
+"semantic search."
+msgstr ""
+"Chunk-Einbettungen speichern Vektordarstellungen von Wissens-Chunks für die "
+"semantische Suche."
+
+#. module: llm_pgvector
+#: model:ir.model.fields,field_description:llm_pgvector.field_llm_knowledge_chunk_embedding__collection_ids
+msgid "Collections"
+msgstr "Sammlungen"
+
+#. module: llm_pgvector
+#: model:ir.model.fields,field_description:llm_pgvector.field_llm_knowledge_chunk_embedding__create_uid
+msgid "Created by"
+msgstr "Erstellt von"
+
+#. module: llm_pgvector
+#: model:ir.model.fields,field_description:llm_pgvector.field_llm_knowledge_chunk_embedding__create_date
+msgid "Created on"
+msgstr "Erstellt am"
+
+#. module: llm_pgvector
+#: model:ir.model.fields,field_description:llm_pgvector.field_llm_knowledge_chunk_embedding__display_name
+msgid "Display Name"
+msgstr "Anzeigename"
+
+#. module: llm_pgvector
+#: model_terms:ir.ui.view,arch_db:llm_pgvector.view_llm_knowledge_chunk_embedding_form
+msgid "Embedding Data"
+msgstr "Einbettungsdaten"
+
+#. module: llm_pgvector
+#: model:ir.model.fields,field_description:llm_pgvector.field_llm_knowledge_chunk_embedding__embedding_model_id
+#: model_terms:ir.ui.view,arch_db:llm_pgvector.view_llm_knowledge_chunk_embedding_search
+msgid "Embedding Model"
+msgstr "Einbettungsmodell"
+
+#. module: llm_pgvector
+#: model_terms:ir.ui.view,arch_db:llm_pgvector.view_llm_knowledge_chunk_embedding_search
+msgid "Group By"
+msgstr "Gruppieren nach"
+
+#. module: llm_pgvector
+#: model:ir.model.fields.selection,name:llm_pgvector.selection__llm_store__pgvector_index_method__hnsw
+msgid "HNSW (balanced)"
+msgstr "HNSW (ausbalanciert)"
+
+#. module: llm_pgvector
+#: model:ir.model.fields,field_description:llm_pgvector.field_llm_knowledge_chunk_embedding__id
+msgid "ID"
+msgstr "ID"
+
+#. module: llm_pgvector
+#: model:ir.model.fields.selection,name:llm_pgvector.selection__llm_store__pgvector_index_method__ivfflat
+msgid "IVFFlat (faster search)"
+msgstr "IVFFlat (schnellere Suche)"
+
+#. module: llm_pgvector
+#: model:ir.model.fields,field_description:llm_pgvector.field_llm_store__pgvector_index_method
+msgid "Index Method"
+msgstr "Index-Methode"
+
+#. module: llm_pgvector
+#: model_terms:ir.ui.view,arch_db:llm_pgvector.view_llm_knowledge_chunk_embedding_form
+msgid "Knowledge Chunk Embedding"
+msgstr "Einbettung von Wissens-Chunks"
+
+#. module: llm_pgvector
+#: model:ir.model.fields,field_description:llm_pgvector.field_llm_knowledge_chunk_embedding__write_uid
+msgid "Last Updated by"
+msgstr "Zuletzt aktualisiert von"
+
+#. module: llm_pgvector
+#: model:ir.model.fields,field_description:llm_pgvector.field_llm_knowledge_chunk_embedding__write_date
+msgid "Last Updated on"
+msgstr "Zuletzt aktualisiert am"
+
+#. module: llm_pgvector
+#. odoo-python
+#: code:addons/llm_pgvector/models/llm_store_pgvector.py:0
+msgid "Must provide chunk IDs matching the vectors"
+msgstr "Chunk-IDs müssen den Vektoren entsprechen"
+
+#. module: llm_pgvector
+#: model_terms:ir.actions.act_window,help:llm_pgvector.action_llm_knowledge_chunk_embedding
+msgid "No chunk embeddings found"
+msgstr "Keine Chunk-Einbettungen gefunden"
+
+#. module: llm_pgvector
+#: model:ir.model,name:llm_pgvector.model_llm_store
+msgid "PgVector Store Implementation"
+msgstr "Implementierung des PgVector-Stores"
+
+#. module: llm_pgvector
+#: model:ir.model.fields,field_description:llm_pgvector.field_llm_knowledge_chunk_embedding__resource_id
+#: model_terms:ir.ui.view,arch_db:llm_pgvector.view_llm_knowledge_chunk_embedding_search
+msgid "Resource"
+msgstr "Ressource"
+
+#. module: llm_pgvector
+#: model:ir.model.fields,help:llm_pgvector.field_llm_store__pgvector_index_method
+msgid "The index method to use for vector search"
+msgstr "Indexmethode für die Vektorsuche"
+
+#. module: llm_pgvector
+#: model:ir.model.fields,field_description:llm_pgvector.field_llm_knowledge_chunk_embedding__embedding
+msgid "Vector Embedding"
+msgstr "Vektor-Einbettung"
+
+#. module: llm_pgvector
+#: model:ir.model,name:llm_pgvector.model_llm_knowledge_chunk_embedding
+msgid "Vector Embedding for Knowledge Chunks"
+msgstr "Vektor-Einbettung für Wissens-Chunks"
+
+#. module: llm_pgvector
+#: model:ir.model.fields,help:llm_pgvector.field_llm_knowledge_chunk_embedding__embedding
+msgid "Vector embedding for similarity search"
+msgstr "Vektor-Einbettung für die Ähnlichkeitssuche"

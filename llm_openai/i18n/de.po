@@ -1,0 +1,78 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* llm_openai
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 18.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-13 07:18+0000\n"
+"PO-Revision-Date: 2026-11-13 07:18+0000\n"
+"Last-Translator: Automatically generated\n"
+"Language-Team: none\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#. module: llm_openai
+#: model:ir.model.fields,help:llm_openai.field_llm_model__reasoning_effort
+msgid ""
+"For reasoning-capable models (via OpenRouter's unified `reasoning` "
+"parameter): how much internal reasoning to allocate. 'None' disables "
+"reasoning for the fastest, cheapest responses — recommended for RAG / tool-"
+"using chat, where extended reasoning rarely improves answer quality but "
+"multiplies latency. Leave empty for the provider default."
+msgstr ""
+"Für reasoning-fähige Modelle (via OpenRouter s einheitlichen "
+"`reasoning`-Parameter): wie viel internes Reasoning zugewiesen werden soll. "
+"'None' deaktiviert das Reasoning für die schnellsten, günstigsten Antworten "
+"— empfohlen für RAG-/Tool-basierten Chat, bei dem erweitertes Reasoning "
+"selten die Antwortqualität verbessert, aber die Latenz vervielfacht. Feld "
+"leer lassen, um den Anbieter-Standard zu verwenden."
+
+#. module: llm_openai
+#: model:ir.model.fields.selection,name:llm_openai.selection__llm_model__reasoning_effort__high
+msgid "High"
+msgstr "Hoch"
+
+#. module: llm_openai
+#: model:ir.model,name:llm_openai.model_llm_model
+msgid "LLM Model"
+msgstr "LLM-Modell"
+
+#. module: llm_openai
+#: model:ir.model,name:llm_openai.model_llm_provider
+msgid "LLM Provider"
+msgstr "LLM-Anbieter"
+
+#. module: llm_openai
+#: model:ir.model.fields.selection,name:llm_openai.selection__llm_model__reasoning_effort__low
+msgid "Low"
+msgstr "Niedrig"
+
+#. module: llm_openai
+#: model:ir.model.fields.selection,name:llm_openai.selection__llm_model__reasoning_effort__medium
+msgid "Medium"
+msgstr "Mittel"
+
+#. module: llm_openai
+#: model:ir.model,name:llm_openai.model_mail_message
+msgid "Message"
+msgstr "Nachricht"
+
+#. module: llm_openai
+#: model:ir.model.fields.selection,name:llm_openai.selection__llm_model__reasoning_effort__minimal
+msgid "Minimal"
+msgstr "Minimal"
+
+#. module: llm_openai
+#: model:ir.model.fields.selection,name:llm_openai.selection__llm_model__reasoning_effort__none
+msgid "None (fastest)"
+msgstr "Keine (am schnellsten)"
+
+#. module: llm_openai
+#: model:ir.model.fields,field_description:llm_openai.field_llm_model__reasoning_effort
+msgid "Reasoning Effort"
+msgstr "Reasoning-Aufwand"
