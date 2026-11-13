@@ -232,7 +232,49 @@ export const llmStoreService = {
                 }
             },
 
-            async startLLMStreaming(threadId, message, attachmentIds = []) {
+            /**
+             * UX (d2)/(d3) 2026-11-13 — answer the last question again,
+             * optionally with an edited text. The server removes the old
+             * answer (``llm_prepare_regenerate``); the client drops those
+             * messages from the store and streams ``generate`` with
+             * ``regenerate_message_id`` (no second user message). A refusal
+             * (e.g. a run is still active) shows the server's reason.
+             *
+             * @param {number} threadId
+             * @param {string|null} newBody - edited question text, or null.
+             */
+            async regenerateLast(threadId, newBody = null) {
+                let result;
+                try {
+                    result = await orm.call(
+                        "llm.thread",
+                        "llm_prepare_regenerate",
+                        [[threadId]],
+                        newBody === null ? {} : { new_body: newBody }
+                    );
+                } catch (error) {
+                    notification.add(
+                        error?.data?.message || _t("The answer could not be regenerated."),
+                        { type: "danger" }
+                    );
+                    return;
+                }
+                const thread = mailStore.Thread.get({ model: "llm.thread", id: threadId });
+                for (const id of result.deleted_ids || []) {
+                    const msg = mailStore.Message.get(id);
+                    if (msg && thread) {
+                        thread.messages.delete(msg);
+                    }
+                }
+                if (newBody !== null && result.message) {
+                    mailStore.insert({ "mail.message": [result.message] }, { html: true });
+                }
+                await this.startLLMStreaming(threadId, null, [], {
+                    regenerateMessageId: result.message_id,
+                });
+            },
+
+            async startLLMStreaming(threadId, message, attachmentIds = [], options = {}) {
                 this.stopStreaming(threadId);
 
                 this.streamingThreads.add(threadId);
@@ -294,6 +336,12 @@ export const llmStoreService = {
                     this._optimisticMsgIds = this._optimisticMsgIds || {};
                     this._optimisticMsgIds[threadId] = tempId;
                 }
+                // UX (c) 2026-11-13: show "Analyzing your request…" the
+                // moment the user sends — before, it waited for the server's
+                // ``orchestration_started`` event (request round trip). The
+                // line is kept on the echo of the user's own message and
+                // replaced by the first progress/assistant message.
+                this._insertTransientStatusMessage(threadId);
 
                 try {
                     let url = `/llm/thread/generate?thread_id=${threadId}`;
@@ -302,6 +350,9 @@ export const llmStoreService = {
                     }
                     if (attachmentIds.length > 0) {
                         url += `&attachment_ids=${attachmentIds.join(",")}`;
+                    }
+                    if (options.regenerateMessageId) {
+                        url += `&regenerate_message_id=${options.regenerateMessageId}`;
                     }
                     const eventSource = new EventSource(url);
 
@@ -523,11 +574,19 @@ export const llmStoreService = {
                     return;
                 }
                 const updated = accumulateReasoningText(msg.body_json?.reasoning, reasoningText);
+                const now = Date.now();
                 mailStore.insert({
                     "mail.message": [
                         {
                             id: messageId,
-                            body_json: { reasoning: updated },
+                            // Keep the other body_json keys; record the first
+                            // and last chunk time for "Thought for N s" (UX (e)).
+                            body_json: {
+                                ...(msg.body_json || {}),
+                                reasoning: updated,
+                                reasoning_started_ms: msg.body_json?.reasoning_started_ms ?? now,
+                                reasoning_ended_ms: now,
+                            },
                         },
                     ],
                 });
@@ -600,6 +659,11 @@ export const llmStoreService = {
                         // runs on the SSE error / start-failure paths too —
                         // ghosts never persist.
                         this._removeOptimisticMessage(threadId);
+                        // UX (c): the first non-user message (progress line or
+                        // assistant answer) replaces the instant status line.
+                        if (data.message && data.message.llm_role !== "user") {
+                            this._removeTransientStatusMessage(threadId);
+                        }
 
                         // Handle all messages (user and AI) via EventSource
                         mailStore.insert({ "mail.message": [data.message] }, { html: true });
@@ -691,6 +755,12 @@ export const llmStoreService = {
 
                     case "done":
                         this.stopStreaming(threadId);
+                        // UX (c): a direct (non-orchestration) answer is
+                        // complete — no status line may linger. Orchestration
+                        // threads keep it until their first bus message.
+                        if (!this.getThreadRunState(threadId)?.orchestration) {
+                            this._removeTransientStatusMessage(threadId);
+                        }
                         // SSE stream finished. For orchestration threads,
                         // ``done`` just means "the SSE stream ended" (the
                         // background job was dispatched) — NOT "the AI is
@@ -1868,7 +1938,12 @@ export const llmStoreService = {
             // transient doesn't briefly appear alongside the real one.
             // The transient was inserted on ``orchestration_started`` and
             // is tracked in ``_transientStatusMsgIds``. No-op if none.
-            llmStore._removeTransientStatusMessage(payload.id);
+            // UX (c): the echo of the user's own message (posted first)
+            // keeps the instant status line; only a progress/assistant
+            // message replaces it.
+            if ((payload.data["mail.message"] || []).some((m) => m.llm_role !== "user")) {
+                llmStore._removeTransientStatusMessage(payload.id);
+            }
             // FIX-4c: staleness guard — filter out stale body downgrades
             // (the placeholder flushed at the main transaction's final commit
             // would overwrite the streamed answer). Ref: TRACKER §4.

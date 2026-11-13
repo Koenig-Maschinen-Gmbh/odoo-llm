@@ -7,8 +7,11 @@ import {
     getPhaseLabel,
     getRunHealth,
     getVisibleRunSummary,
+    isLastLlmMessage,
     lastToolStep,
+    nextVote,
     PHASE_LABELS,
+    reasoningSeconds,
     runJustEnded,
     toolStepTitle,
 } from "../src/utils/llm_phase";
@@ -395,5 +398,53 @@ describe("runJustEnded (HUD stats refresh, browser check 2026-11-12)", () => {
         expect(runJustEnded("pending", "running")).toBe(false);
         expect(runJustEnded("running", "running")).toBe(false);
         expect(runJustEnded(undefined, undefined)).toBe(false);
+    });
+});
+
+describe("reasoningSeconds (UX (e) 'Thought for N s')", () => {
+    test("whole seconds between the first and the last reasoning chunk, at least 1", () => {
+        expect(reasoningSeconds({ reasoning_started_ms: 1000, reasoning_ended_ms: 5400 })).toBe(4);
+        expect(reasoningSeconds({ reasoning_started_ms: 1000, reasoning_ended_ms: 5600 })).toBe(5);
+        expect(reasoningSeconds({ reasoning_started_ms: 1000, reasoning_ended_ms: 1100 })).toBe(1);
+    });
+    test("null without timing (reloaded message, old data)", () => {
+        expect(reasoningSeconds({ reasoning: "x" })).toBe(null);
+        expect(reasoningSeconds(null)).toBe(null);
+        expect(reasoningSeconds({ reasoning_started_ms: 5000, reasoning_ended_ms: 1000 })).toBe(null);
+    });
+});
+
+describe("nextVote (UX (d4) thumbs feedback)", () => {
+    test("a click sets the vote; clicking the active thumb clears it", () => {
+        expect(nextVote(0, 1)).toBe(1);
+        expect(nextVote(0, -1)).toBe(-1);
+        expect(nextVote(1, 1)).toBe(0);
+        expect(nextVote(-1, -1)).toBe(0);
+        expect(nextVote(1, -1)).toBe(-1);
+        expect(nextVote(undefined, 1)).toBe(1);
+    });
+});
+
+describe("isLastLlmMessage (UX (d2)/(d3) — which bubble gets Regenerate / Edit)", () => {
+    const msgs = [
+        { id: 1, llm_role: "user" },
+        { id: 2, llm_role: "assistant" },
+        { id: 3, llm_role: "user" },
+        { id: 4, llm_role: "tool" },
+        { id: 5, llm_role: "assistant" },
+        { id: 6 }, // progress line without llm_role
+    ];
+    test("the last llm message is the answer that can be regenerated", () => {
+        expect(isLastLlmMessage(msgs, msgs[4])).toBe(true);
+        expect(isLastLlmMessage(msgs, msgs[1])).toBe(false);
+    });
+    test("the last user message can be edited", () => {
+        expect(isLastLlmMessage(msgs, msgs[2], "user")).toBe(true);
+        expect(isLastLlmMessage(msgs, msgs[0], "user")).toBe(false);
+    });
+    test("empty or missing input is false", () => {
+        expect(isLastLlmMessage([], msgs[0])).toBe(false);
+        expect(isLastLlmMessage(null, msgs[0])).toBe(false);
+        expect(isLastLlmMessage(msgs, null)).toBe(false);
     });
 });

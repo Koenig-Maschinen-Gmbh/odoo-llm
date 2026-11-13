@@ -142,6 +142,59 @@ export function getRunHealth(threadRunState) {
 }
 
 /**
+ * Whether ``message`` is the last message of ``messages`` that carries an
+ * ``llm_role`` (or, with ``role``, the last one of that role) — the answer
+ * that gets "Regenerate", the question that gets "Edit" (UX (d2)/(d3)).
+ *
+ * @param {Array|null} messages - The thread's messages, oldest first.
+ * @param {Object|null} message
+ * @param {string|null} role - "user" for the last question; null = any llm role.
+ * @returns {boolean}
+ */
+export function isLastLlmMessage(messages, message, role = null) {
+    if (!messages || !message) {
+        return false;
+    }
+    for (let i = messages.length - 1; i >= 0; i--) {
+        const candidate = messages[i];
+        if (role ? candidate.llm_role === role : Boolean(candidate.llm_role)) {
+            return candidate.id === message.id;
+        }
+    }
+    return false;
+}
+
+/**
+ * The vote after a thumbs click (UX (d4)): clicking the active thumb clears
+ * the vote, clicking the other one switches it.
+ *
+ * @param {number|undefined} current - The stored vote (1, -1 or 0).
+ * @param {number} clicked - 1 (up) or -1 (down).
+ * @returns {number}
+ */
+export function nextVote(current, clicked) {
+    return (current || 0) === clicked ? 0 : clicked;
+}
+
+/**
+ * Whole seconds the model spent reasoning (first → last reasoning chunk),
+ * at least 1 — for the "Thought for N s" label (UX (e), 2026-11-13). The
+ * timing lives in the message's client-side ``body_json`` (set by the store
+ * while chunks stream); null when it is missing (reloaded message).
+ *
+ * @param {Object|null} bodyJson - The message's ``body_json``.
+ * @returns {number|null}
+ */
+export function reasoningSeconds(bodyJson) {
+    const started = bodyJson?.reasoning_started_ms;
+    const ended = bodyJson?.reasoning_ended_ms;
+    if (typeof started !== "number" || typeof ended !== "number" || ended < started) {
+        return null;
+    }
+    return Math.max(1, Math.round((ended - started) / 1000));
+}
+
+/**
  * True when a thread's run went from active (pending/running) to anything
  * else (done, failed, cancelled, cleared). The HUD reloads its thread stats
  * (model, tokens, cost, context) at that moment — before, it loaded them

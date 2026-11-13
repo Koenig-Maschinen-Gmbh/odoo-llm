@@ -10,7 +10,7 @@ from psycopg2 import OperationalError
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
-from odoo.tools import html2plaintext
+from odoo.tools import html2plaintext, plaintext2html
 
 _logger = logging.getLogger(__name__)
 
@@ -587,7 +587,12 @@ class LLMThread(models.Model):
 
         with self._generation_lock():
             last_message = False
-            if user_message_body or attachment_ids:
+            regenerate_message = self._llm_regenerate_message(kwargs.get("regenerate_message_id"))
+            if regenerate_message:
+                # UX (d2)/(d3): answer an existing question again — the
+                # client cleared the old answer via llm_prepare_regenerate.
+                last_message = regenerate_message
+            elif user_message_body or attachment_ids:
                 post_kwargs = {
                     "body": user_message_body or "",
                     "llm_role": "user",
@@ -620,6 +625,74 @@ class LLMThread(models.Model):
                     "thread": {"id": self.id, "model": "llm.thread", "name": new_name},
                 }
             return last_message
+
+    def _llm_regenerate_message(self, regenerate_message_id):
+        """The user message of this thread to answer again, or an empty record.
+
+        Raises:
+            UserError: the id is not a user message of this thread.
+        """
+        self.ensure_one()
+        if not regenerate_message_id:
+            return self.env["mail.message"]
+        try:
+            message_id = int(regenerate_message_id)
+        except (TypeError, ValueError) as exc:
+            raise UserError(_("Invalid message to answer again.")) from exc
+        message = self.env["mail.message"].browse(message_id).exists()
+        if (
+            not message
+            or message.model != self._name
+            or message.res_id != self.id
+            or message.llm_role != "user"
+        ):
+            raise UserError(_("Only a question of this conversation can be answered again."))
+        return message
+
+    def llm_prepare_regenerate(self, new_body=None):
+        """Prepare answering the last question again (UX (d2)/(d3), 2026-11-13).
+
+        Removes every message after the last user message (answers, tool
+        steps, progress lines) and, for an edit, replaces that question's text
+        (plain text, escaped). The client then streams ``generate`` with
+        ``regenerate_message_id`` so the question is not posted twice.
+
+        Args:
+            new_body (str|None): the edited question text, or None.
+
+        Returns:
+            dict: ``message_id`` (the question), ``deleted_ids`` and
+            ``message`` (the question in store format, for the client).
+        """
+        self.ensure_one()
+        # The thread owner (rule user_id = user) — messages are handled with
+        # sudo below because a regular user cannot unlink assistant messages.
+        self.check_access("write")
+        self._llm_check_can_regenerate()
+        messages = self.env["mail.message"].sudo().search(
+            [("model", "=", self._name), ("res_id", "=", self.id)], order="id"
+        )
+        questions = messages.filtered(lambda m: m.llm_role == "user" and not m.is_error)
+        if not questions:
+            raise UserError(_("There is no question to answer again in this conversation."))
+        question = questions[-1]
+        if new_body is not None:
+            if not new_body.strip():
+                raise UserError(_("The edited question is empty."))
+            question.write({"body": plaintext2html(new_body.strip())})
+        later = messages.filtered(lambda m: m.id > question.id)
+        deleted_ids = later.ids
+        later.unlink()
+        return {
+            "message_id": question.id,
+            "deleted_ids": deleted_ids,
+            "message": question.with_env(self.env).to_store_format(),
+        }
+
+    def _llm_check_can_regenerate(self):
+        """Hook: raise when the thread cannot be answered again right now
+        (e.g. a background run is still active — König orchestrator)."""
+        self.ensure_one()
 
     def _get_context_messages(self, limit=25):
         """Get recent LLM messages that will be sent as context.

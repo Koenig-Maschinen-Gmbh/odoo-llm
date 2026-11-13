@@ -107,8 +107,16 @@ class MailMessage(models.Model):
         return {tool["name"]: tool["title"] for tool in tools if tool["title"]}
 
     def set_user_vote(self, vote_value):
-        """Sets the user vote on this message, performing validation checks."""
+        """Sets the user vote on this message, performing validation checks.
+
+        Only a user who may read the message votes (2026-11-13: without the
+        explicit check any internal user could vote on another user's thread
+        — the field reads below do not check mail.message access; the write
+        is sudo). ``check_access('read')`` applies the document rule (the
+        ``llm.thread`` owner rule) as OCB's mail.message does.
+        """
         self.ensure_one()
+        self.check_access("read")
         if self.llm_role not in ("assistant", "tool"):
             raise UserError(
                 _(
