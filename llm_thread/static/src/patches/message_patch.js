@@ -1,7 +1,7 @@
 /** @odoo-module **/
 
 import { _t } from "@web/core/l10n/translation";
-import { isLastLlmMessage, nextVote, reasoningSeconds } from "../utils/llm_phase";
+import { answerActionsVisible, isLastLlmMessage, nextVote, reasoningSeconds } from "../utils/llm_phase";
 import { LLMToolMessage } from "../components/llm_tool_message/llm_tool_message";
 import { Message } from "@mail/core/common/message";
 import { Message as MessageModel } from "@mail/core/common/message_model";
@@ -126,6 +126,15 @@ patch(Message.prototype, {
     get llmThreadIdle() {
         const state = this.llmStore?.getThreadRunState(this.props.message?.res_id)?.state;
         return state !== "running" && state !== "pending";
+    },
+
+    /** Action row (thumbs, regenerate) visible on this answer. */
+    get showAnswerActions() {
+        const msg = this.props.message;
+        return answerActionsVisible(
+            isLastLlmMessage(msg?.thread?.messages, msg),
+            this.llmStore?.getThreadRunState(msg?.res_id)?.state
+        );
     },
 
     /** This final answer is the thread's last message → "Regenerate". */

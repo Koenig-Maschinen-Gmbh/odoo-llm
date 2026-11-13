@@ -165,6 +165,20 @@ export function isLastLlmMessage(messages, message, role = null) {
 }
 
 /**
+ * Whether an answer shows its action row (thumbs, regenerate). The LAST
+ * answer hides it while a run is active — the streamed answer is not final
+ * yet (browser re-check 2026-11-13 09:57Z: the row came back 12.7 s before
+ * the run ended). Older answers keep theirs.
+ *
+ * @param {boolean} isLast - The message is the thread's last llm message.
+ * @param {string|undefined} runState - The thread's run state.
+ * @returns {boolean}
+ */
+export function answerActionsVisible(isLast, runState) {
+    return !(isLast && (runState === "running" || runState === "pending"));
+}
+
+/**
  * The vote after a thumbs click (UX (d4)): clicking the active thumb clears
  * the vote, clicking the other one switches it.
  *
