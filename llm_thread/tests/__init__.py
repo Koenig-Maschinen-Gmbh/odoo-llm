@@ -11,3 +11,4 @@ from . import test_notify_thread_bus
 from . import test_js
 from . import test_german_translation
 from . import test_message_vote
+from . import test_regenerate
