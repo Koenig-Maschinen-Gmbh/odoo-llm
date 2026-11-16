@@ -1,3 +1,12 @@
+18.0.1.28.2 (2026-11-16)
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+* [KOENIG][FIX] **Synthesis turn answers in the question's language** — the
+  ``final_answer`` nudge said "in my language"; the model read it as the
+  user's interface language and rewrote correct English answers into German
+  for de_DE users (König showcase threads 2323, 2341). It now names the
+  language of the user's latest question.
+
 18.0.1.28.1 (2026-11-13)
 ~~~~~~~~~~~~~~~~~~~~~~~~
 

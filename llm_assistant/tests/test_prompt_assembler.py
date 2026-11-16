@@ -74,6 +74,15 @@ class TestPromptAssembler(TransactionCase):
     # ------------------------------------------------------------------
     # 1. Backward compatibility — persona + summary unchanged
     # ------------------------------------------------------------------
+    def test_final_answer_nudge_names_the_question_language(self):
+        """Showcase runs 59/62 (König, 2026-11-16, threads 2323/2341): the synthesis turn
+        rewrote a correct English answer into German for a de_DE user — the nudge said
+        "in my language", which the model read as the user's interface language."""
+        kwargs = self.thread._prepare_chat_kwargs([], False, final_answer=True)
+        nudge = kwargs["append_messages"][0]["content"]
+        self.assertIn("in the language of the user's latest question", nudge)
+        self.assertNotIn("in my language", nudge)
+
     def test_backward_compatible_persona_present(self):
         """Fork-only (no koenig): the assembler produces the persona fragment."""
         messages = self.thread._build_system_messages()

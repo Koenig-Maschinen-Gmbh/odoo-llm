@@ -1438,8 +1438,10 @@ class LLMThread(models.Model):
                         "transitional phrases such as 'Now I have all the "
                         "data' or 'Let me compile the results'. Start "
                         "directly with the answer content. Answer completely "
-                        "using the tool results above, in my language. Do "
-                        "NOT call any more tools."
+                        "using the tool results above, in the language of "
+                        "the user's latest question (not the interface "
+                        "language, not the language of the tool results). "
+                        "Do NOT call any more tools."
                     ),
                 }
             ]
