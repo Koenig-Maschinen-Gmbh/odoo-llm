@@ -1,6 +1,3 @@
-# Translation of Odoo Server.
-# This file contains the translation of the following modules:
-# 	* llm_thread
 #
 msgid ""
 msgstr ""
@@ -551,6 +548,18 @@ msgid "Created: %s"
 msgstr "Erstellt: %s"
 
 #. module: llm_thread
+#: model:ir.model.fields,help:llm_thread.field_llm_thread__last_message_note_datetime
+msgid ""
+"Date and time of the last email or comment posted in the chatter. Defaults "
+"to record creation date. Automatically updated when posting messages. Does "
+"not track notifications or system messages."
+msgstr ""
+"Datum und Uhrzeit der letzten per E-Mail oder im Chatter veröffentlichten "
+"Nachricht bzw. des Kommentars. Standardmäßig das Erstellungsdatum des "
+"Datensatzes. Wird beim Posten von Nachrichten automatisch aktualisiert. "
+"Verfolgt weder Benachrichtigungen noch Systemnachrichten."
+
+#. module: llm_thread
 #. odoo-javascript
 #: code:addons/llm_thread/static/src/components/llm_thread_header/llm_thread_header.xml:0
 msgid "Default"
@@ -699,6 +708,7 @@ msgstr "Wenn aktiviert, benötigen neue Nachrichten Ihre Aufmerksamkeit."
 
 #. module: llm_thread
 #: model:ir.model.fields,help:llm_thread.field_llm_thread__message_has_error
+#: model:ir.model.fields,help:llm_thread.field_llm_thread__message_has_sms_error
 msgid "If checked, some messages have a delivery error."
 msgstr ""
 "Wenn aktiviert, weisen einige Nachrichten einen Zustellungsfehler auf."
@@ -756,6 +766,11 @@ msgstr "LLM-Thread-Tag"
 #: code:addons/llm_thread/controllers/main.py:0
 msgid "LLM Thread not found."
 msgstr "LLM-Thread nicht gefunden."
+
+#. module: llm_thread
+#: model:ir.model.fields,field_description:llm_thread.field_llm_thread__last_message_note_datetime
+msgid "Last Message/Note Date"
+msgstr "Datum der letzten Nachricht/Notiz"
 
 #. module: llm_thread
 #: model:ir.model.fields,field_description:llm_thread.field_llm_thread__write_uid
@@ -1048,6 +1063,11 @@ msgid "Provider"
 msgstr "Anbieter"
 
 #. module: llm_thread
+#: model:ir.model.fields,field_description:llm_thread.field_llm_thread__rating_ids
+msgid "Ratings"
+msgstr "Bewertungen"
+
+#. module: llm_thread
 #. odoo-javascript
 #: code:addons/llm_thread/static/src/services/llm_store_service.js:0
 msgid "Record linked to conversation successfully."
@@ -1110,6 +1130,11 @@ msgstr "Reserviert (Ausgabe)"
 #: code:addons/llm_thread/static/src/components/llm_tool_message/llm_tool_message.xml:0
 msgid "Result"
 msgstr "Ergebnis"
+
+#. module: llm_thread
+#: model:ir.model.fields,field_description:llm_thread.field_llm_thread__message_has_sms_error
+msgid "SMS Delivery error"
+msgstr "SMS-Zustellungsfehler"
 
 #. module: llm_thread
 #. odoo-javascript
@@ -1551,6 +1576,16 @@ msgstr ""
 "möglich."
 
 #. module: llm_thread
+#: model:ir.model.fields,field_description:llm_thread.field_llm_thread__website_message_ids
+msgid "Website Messages"
+msgstr "Website-Nachrichten"
+
+#. module: llm_thread
+#: model:ir.model.fields,help:llm_thread.field_llm_thread__website_message_ids
+msgid "Website communication history"
+msgstr "Website-Kommunikationsverlauf"
+
+#. module: llm_thread
 #. odoo-javascript
 #: code:addons/llm_thread/static/src/components/llm_thread_hud/llm_thread_hud.xml:0
 msgid "Window"
@@ -1708,6 +1743,3 @@ msgstr "Tool-Aufrufe"
 #: code:addons/llm_thread/static/src/components/llm_thread_hud/llm_thread_hud.xml:0
 msgid "~ Estimated breakdown"
 msgstr "~ Geschätzte Aufschlüsselung"
-
-#~ msgid "running"
-#~ msgstr "laufend"
