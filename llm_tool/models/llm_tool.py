@@ -27,6 +27,37 @@ def _accepts_json_container(hint):
     return hint in (list, dict) or origin in (list, dict)
 
 
+def _accepts_str(hint):
+    """True when a parameter annotation accepts a plain string (``str`` or a union with it)."""
+    if hint is None:
+        return False
+    origin = get_origin(hint)
+    if origin in (Union, types.UnionType):
+        return any(_accepts_str(arg) for arg in get_args(hint))
+    return hint is str or hint is Any
+
+
+def _json_string_error(name, value, exc):
+    """Readable error for a list/dict argument that arrived as a string that is not JSON.
+
+    Pydantic only says "Input should be a valid list", which models repeat unchanged
+    (König thread 2421, 2026-11-17: the same domain string with a missing closing bracket
+    three times). Name the parameter, the JSON error and the usual fix.
+    """
+    hints = []
+    stripped = value.strip()
+    if stripped.count("[") > stripped.count("]") or stripped.count(
+        "{"
+    ) > stripped.count("}"):
+        hints.append("a closing bracket is missing")
+    hints.append("put every field name, operator and text value in double quotes")
+    return ValueError(
+        f"Parameter '{name}' must be a list or object, not a string. The string you sent is "
+        f"not valid JSON ({exc.msg} at character {exc.pos}): {'; '.join(hints)}. Send the value itself "
+        "as a JSON array or object, not wrapped in quotes."
+    )
+
+
 class LLMTool(models.Model):
     _name = "llm.tool"
     _description = "LLM Tool"
@@ -303,8 +334,10 @@ class LLMTool(models.Model):
             if isinstance(value, str) and _accepts_json_container(type_hints.get(key)):
                 try:
                     parsed = json.loads(value)
-                except (json.JSONDecodeError, TypeError):
-                    continue  # let Pydantic produce the error message
+                except json.JSONDecodeError as exc:
+                    if _accepts_str(type_hints.get(key)):
+                        continue  # ``str | list``: a non-JSON string is the text the model meant
+                    raise _json_string_error(key, value, exc) from exc
                 # Only a list/dict replaces the string: for ``str | list`` a value
                 # like "123" stays the string the model meant.
                 if isinstance(parsed, (list, dict)):

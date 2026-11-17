@@ -1,3 +1,13 @@
+18.0.4.6.2 (2026-11-17)
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+* [FIX] ``execute()``: a list/dict argument sent as a string that is not valid
+  JSON raises a readable error — the parameter name, the JSON error and the
+  usual fix (missing closing bracket, unquoted names) — instead of Pydantic's
+  "Input should be a valid list", which models repeated unchanged (König thread
+  2421: the same domain string three times, then an unfiltered export). A
+  ``str | list`` parameter still takes a non-JSON string as plain text.
+
 18.0.4.6.1 (2026-11-12)
 ~~~~~~~~~~~~~~~~~~~~~~~~~
 
