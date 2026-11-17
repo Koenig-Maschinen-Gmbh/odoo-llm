@@ -1,3 +1,9 @@
+18.0.1.45.3 (2026-11-17)
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+* [I18N] German translations for the six strings added since 18.0.1.45.0
+  (POT re-exported from the installed module; the 269 existing translations kept).
+
 18.0.1.45.2 (2026-11-13)
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
