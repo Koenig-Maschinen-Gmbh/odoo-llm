@@ -262,3 +262,36 @@ class TestLLMToolCore(LLMToolCase):
                 "text_or_list": "123",
             },
         )
+
+    def test_execute_names_the_broken_json_of_a_list_argument(self):
+        """2026-11-17 (König showcase round 7, thread 2421): the model sent ``domain`` as a
+        JSON string with a missing closing bracket, then as ``[[is_cs_ticket, =, true]]``.
+        Both strings fail ``json.loads``, so Pydantic answered "Input should be a valid
+        list" — the model repeated the same string and finally exported all 581 tickets
+        without a filter. The error now names the parameter, the JSON error and the fix.
+        A ``str | list`` parameter still takes a non-JSON string as plain text."""
+
+        def implementation(domain: list = None, text_or_list: str | list | None = None):
+            return {"domain": domain, "text_or_list": text_or_list}
+
+        tool = self._create_test_tool(name="json_error_tool")
+        with patch.object(
+            type(tool), "_get_implementation_method", lambda self: implementation
+        ):
+            with self.assertRaises(ValueError) as truncated:
+                tool.execute(
+                    {
+                        "domain": '[["is_cs_ticket", "=", true], ["state", "not in", ["1_done"]]'
+                    }
+                )
+            with self.assertRaises(ValueError) as unquoted:
+                tool.execute({"domain": "[[is_cs_ticket, =, true]]"})
+            result = tool.execute({"text_or_list": "[not json"})
+
+        message = str(truncated.exception)
+        self.assertIn("'domain' must be a list or object, not a string", message)
+        self.assertIn("not valid JSON", message)
+        self.assertIn("a closing bracket is missing", message)
+        self.assertIn("double quotes", str(unquoted.exception))
+        self.assertNotIn("closing bracket", str(unquoted.exception))
+        self.assertEqual(result, {"domain": None, "text_or_list": "[not json"})
