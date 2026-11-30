@@ -1,3 +1,23 @@
+18.0.1.5.6 (2026-11-30)
+-----------------------
+
+* [FIX] **Embedding several collections** (KOENIG, 9-pass review 2026-11-30,
+  LLM-P5): ``embed_resources`` returns after the loop — a multi-record call
+  embedded only the first collection; several collections return the sums.
+* [FIX] **Removing resources from a collection** (LLM-P6): one
+  ``delete_vectors`` call per page of ``RESOURCE_BATCH`` resources, one state
+  reset write and one summary message (was two chatter messages and one store
+  call per resource).
+* [FIX] **Embedding search no longer writes the environment context**
+  (LLM-P7); ``search_count`` with an ``embedding`` clause counts the vector
+  search result instead of every chunk.
+* [FIX] **Domain filters** evaluate with ``uid``, ``user``, ``time``,
+  ``datetime`` and ``context_today`` (LLM-P8).
+* [FIX] **Resource create** writes the collection's chunk settings once per
+  collection instead of once per resource (LLM-P9).
+* [TEST] ACL hardening asserts the write case and the manager search result
+  (LLM-P11). Tests ``test_memory_batching``, ``test_knowledge_acl_hardening``.
+
 18.0.1.5.5 (2026-11-30)
 -----------------------
 
