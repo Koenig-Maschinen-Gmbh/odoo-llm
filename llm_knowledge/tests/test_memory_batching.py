@@ -15,6 +15,7 @@ functional result.
 from unittest.mock import patch
 
 from odoo.tests import TransactionCase, tagged
+from odoo.tools import mute_logger
 
 from odoo.addons.llm_knowledge.models import llm_knowledge_collection as coll_module
 
@@ -270,3 +271,121 @@ class TestCollectionMemoryBatching(TransactionCase):
             self.collection.process_resources()
         self.assertEqual([len(ids) for ids in processed], [2, 2, 1])
         self.assertEqual(set().union(*processed), set(resources.ids))
+
+    # ------------------------------------------------------------------
+    # 9-pass review 2026-11-30 (LLM-P1–P4, LLM-N1)
+    # ------------------------------------------------------------------
+
+    def _spy_searches(self):
+        """Record every ORM search on resources and chunks (an x2many read of
+        ``resource_ids`` / ``chunk_ids`` goes through ``_search``)."""
+        calls = []
+        patches = []
+        for model in (self.Resource, self.Chunk):
+            cls = type(model)
+            original = cls._search
+
+            def spy(records, *args, _original=original, **kwargs):
+                calls.append(records._name)
+                return _original(records, *args, **kwargs)
+
+            patches.append(patch.object(cls, "_search", spy))
+        return calls, patches
+
+    def test_counts_do_not_load_resources_or_chunks(self):
+        """LLM-P1: reading the counts (list, kanban, form stat buttons) runs
+        no resource or chunk search — the old computes loaded every chunk id
+        of the collection — and the counts equal the SQL counts."""
+        for partner in self.partners[:3]:
+            self._resource(partner, chunks=2)
+        self._resource(self.partners[3], chunks=0)
+        self._resource(self.partners[4], chunks=4, collection=False)
+        self.env.invalidate_all()
+        calls, patches = self._spy_searches()
+        with patches[0], patches[1]:
+            values = self.collection.read(["resource_count", "chunk_count"])[0]
+        self.assertEqual(calls, [], "counts must not search resources or chunks")
+        self.assertEqual(values["resource_count"], 4)
+        self.assertEqual(values["chunk_count"], 6)
+        self.assertNotIn("chunk_ids", self.collection._fields)
+        arch = self.collection.get_view(
+            self.env.ref("llm_knowledge.view_llm_knowledge_collection_form").id, "form"
+        )["arch"]
+        self.assertNotIn('name="resource_ids"', arch)
+        self.assertNotIn('name="chunk_ids"', arch)
+
+    def test_view_resources_action_uses_relational_domain(self):
+        """LLM-P2: the action carries no id list."""
+        for partner in self.partners[:2]:
+            self._resource(partner, chunks=0)
+        action = self.collection.action_view_resources()
+        self.assertEqual(
+            action["domain"], [("collection_ids", "=", self.collection.id)]
+        )
+        self.assertEqual(
+            self.Resource.search_count(action["domain"]), self.collection.resource_count
+        )
+
+    def test_removed_resources_detected_exactly(self):
+        """LLM-P3: removing one resource from the collection hands exactly
+        that resource to the removal handler."""
+        resources = self.Resource.browse()
+        for partner in self.partners[:4]:
+            resources |= self._resource(partner, chunks=0)
+        removed = []
+        with patch.object(
+            type(self.collection),
+            "_handle_removed_resources",
+            lambda coll, ids: removed.append(list(ids)),
+        ):
+            self.collection.write({"resource_ids": [(3, resources[1].id)]})
+        self.assertEqual(removed, [[resources[1].id]])
+
+    def test_database_error_in_store_insert_rolls_back_only_its_batch(self):
+        """LLM-P4: the first store insert fails with a database error; its
+        resource stays chunked with an error message, the later batches embed
+        and the other resource becomes ready."""
+        good = self._resource(self.partners[0], chunks=2)
+        bad = self._resource(self.partners[1], chunks=2)
+        bad_first = bad.chunk_ids.sorted("id")[0].id
+        inserted = []
+
+        def insert_vectors(coll, vectors, metadata=None, ids=None, **kw):
+            if bad_first in ids:
+                coll.env.cr.execute("SELECT 1/0")
+            inserted.extend(ids)
+
+        with (
+            patch.object(type(self.collection), "insert_vectors", insert_vectors),
+            mute_logger(
+                "odoo.sql_db",
+                "odoo.addons.llm_knowledge.models.llm_knowledge_collection",
+            ),
+        ):
+            result = self.collection.embed_resources(
+                specific_resource_ids=[good.id, bad.id], batch_size=1
+            )
+        self.assertEqual(good.state, "ready")
+        self.assertEqual(bad.state, "chunked")
+        self.assertEqual(
+            sorted(inserted), sorted(good.chunk_ids.ids + (bad.chunk_ids.ids[1:]))
+        )
+        self.assertEqual(result["processed_chunks"], 3)
+        errors = self.collection.message_ids.filtered(
+            lambda m: "Error processing batch" in (m.body or "")
+        )
+        self.assertEqual(len(errors), 1)
+        self.env.cr.execute("SELECT 1")
+
+    def test_reindex_without_store_posts_one_reset_message(self):
+        """LLM-N1: the no-store branch of ``reindex_collection`` posted the
+        reset message twice (once in ``_reset_ready_resources``)."""
+        for partner in self.partners[:2]:
+            self._resource(partner, state="ready", chunks=1)
+        before = self.collection.message_ids
+        # ``store_id`` is required; hide it for this call to reach the branch.
+        with patch.object(type(self.collection), "store_id", False):
+            self.collection.reindex_collection()
+        new_messages = self.collection.message_ids - before
+        resets = new_messages.filtered(lambda m: "Reset 2 resources" in (m.body or ""))
+        self.assertEqual(len(resets), 1, new_messages.mapped("body"))

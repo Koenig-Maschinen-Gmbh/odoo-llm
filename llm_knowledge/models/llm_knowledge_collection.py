@@ -70,13 +70,11 @@ class LLMKnowledgeCollection(models.Model):
         string="Chunk Count",
         compute="_compute_chunk_count",
     )
-    chunk_ids = fields.Many2many(
-        "llm.knowledge.chunk",
-        string="Chunks (from Resources)",
-        compute="_compute_chunk_ids",
-        store=False,
-        help="Chunks belonging to the resources included in this collection.",
-    )
+    # KOENIG fork (9-pass review 2026-11-30, LLM-P1): the computed
+    # ``chunk_ids`` (every chunk of every resource) is gone — the list, kanban
+    # and form views loaded it through ``chunk_count``, ~6.17M chunk ids for
+    # collection 3 on intranettest. The chunks are one click away
+    # (``action_view_chunks``, domain on ``llm.knowledge.chunk.collection_ids``).
 
     # Default chunking settings for resources in this collection
     default_chunk_size = fields.Integer(
@@ -120,20 +118,50 @@ class LLMKnowledgeCollection(models.Model):
     def _get_available_chunkers(self):
         return self.env["llm.resource"]._get_available_chunkers()
 
-    @api.depends("resource_ids.chunk_ids")
-    def _compute_chunk_ids(self):
-        for collection in self:
-            collection.chunk_ids = collection.resource_ids.mapped("chunk_ids")
+    def _collection_counts(self, query):
+        """``{collection_id: count}`` of ``query`` (an ``SQL`` grouping by
+        ``rel.collection_id``) for the saved records of ``self``."""
+        ids = [collection_id for collection_id in self._origin.ids if collection_id]
+        if not ids:
+            return {}
+        self.env.cr.execute(SQL(query, ids))
+        return dict(self.env.cr.fetchall())
 
     @api.depends("resource_ids")
     def _compute_resource_count(self):
+        """Counted in SQL on the relation table (KOENIG fork, LLM-P1):
+        ``len(resource_ids)`` loaded ~481k resource ids per collection."""
+        self.flush_model(["resource_ids"])
+        counts = self._collection_counts(
+            """
+            SELECT rel.collection_id, count(*)
+              FROM llm_knowledge_resource_collection_rel rel
+             WHERE rel.collection_id = ANY(%s)
+             GROUP BY rel.collection_id
+            """
+        )
         for record in self:
-            record.resource_count = len(record.resource_ids)
+            record.resource_count = counts.get(record._origin.id, 0)
 
-    @api.depends("chunk_ids")
+    @api.depends("resource_ids", "resource_ids.chunk_ids")
     def _compute_chunk_count(self):
+        """Counted in SQL (KOENIG fork, LLM-P1): ``len(chunk_ids)`` loaded
+        every chunk id of the collection (6.17M in collection 3). Measured on
+        intranettest 2026-11-30: ≈ 7.6 s for all five collections (index-only
+        scan on ``llm_knowledge_chunk.resource_id``)."""
+        self.flush_model(["resource_ids"])
+        self.env["llm.knowledge.chunk"].flush_model(["resource_id"])
+        counts = self._collection_counts(
+            """
+            SELECT rel.collection_id, count(*)
+              FROM llm_knowledge_resource_collection_rel rel
+              JOIN llm_knowledge_chunk c ON c.resource_id = rel.resource_id
+             WHERE rel.collection_id = ANY(%s)
+             GROUP BY rel.collection_id
+            """
+        )
         for record in self:
-            record.chunk_count = len(record.chunk_ids)
+            record.chunk_count = counts.get(record._origin.id, 0)
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -161,7 +189,9 @@ class LLMKnowledgeCollection(models.Model):
         """
         for collection in self:
             old_resource_ids = old_resources_by_collection.get(collection.id, [])
-            current_resource_ids = collection.resource_ids.ids
+            # KOENIG fork (LLM-P3): a set difference — the list membership
+            # test was O(n²) (~2.3e11 comparisons at 481k resources).
+            current_resource_ids = set(collection.resource_ids.ids)
 
             # Find resources that were removed from this collection
             removed_resource_ids = [
@@ -314,7 +344,9 @@ class LLMKnowledgeCollection(models.Model):
             "name": _("Collection Resources"),
             "view_mode": "list,form",
             "res_model": "llm.resource",
-            "domain": [("id", "in", self.resource_ids.ids)],
+            # KOENIG fork (LLM-P2): a relational domain; ``id in resource_ids.ids``
+            # put ~481k ids into the action and every search_read sent them back.
+            "domain": [("collection_ids", "=", self.id)],
             "type": "ir.actions.act_window",
             "context": {"default_collection_ids": [(6, 0, [self.id])]},
         }
@@ -467,18 +499,12 @@ class LLMKnowledgeCollection(models.Model):
                         model=collection.embedding_model_id.name,
                     )
                 )
+                # KOENIG fork (LLM-N1): ``_reset_ready_resources`` posts the
+                # reset message itself since 18.0.1.5.4; a second post here
+                # doubled it.
                 if not reset_count:
                     collection._post_styled_message(
                         _("No resources found to reindex."), message_type="info"
-                    )
-                else:
-                    collection._post_styled_message(
-                        message=_(
-                            "Reset %(count)s resources for re-embedding with model %(model)s.",
-                            count=reset_count,
-                            model=collection.embedding_model_id.name,
-                        ),
-                        message_type="info",
                     )
 
     def action_open_upload_wizard(self):
@@ -623,14 +649,22 @@ class LLMKnowledgeCollection(models.Model):
                             resource_ids_in_batch.add(chunk.resource_id.id)
 
                         try:
-                            # Generate embeddings using the collection's embedding model
-                            embeddings = collection.embedding_model_id.embedding(texts)
-                            # Insert vectors into the store
-                            collection.insert_vectors(
-                                vectors=embeddings,
-                                metadata=metadata_list,
-                                ids=chunk_ids_in_batch,
-                            )
+                            # KOENIG fork (LLM-P4): a savepoint, so a database
+                            # error in the store insert (pgvector writes on this
+                            # cursor) rolls back only this batch — without it the
+                            # error message below and every later batch failed
+                            # with InFailedSqlTransaction.
+                            with self.env.cr.savepoint():
+                                # Generate embeddings using the collection's embedding model
+                                embeddings = collection.embedding_model_id.embedding(
+                                    texts
+                                )
+                                # Insert vectors into the store
+                                collection.insert_vectors(
+                                    vectors=embeddings,
+                                    metadata=metadata_list,
+                                    ids=chunk_ids_in_batch,
+                                )
 
                             # Mark chunks in this batch as successfully processed
                             successfully_processed_chunk_ids.update(chunk_ids_in_batch)
