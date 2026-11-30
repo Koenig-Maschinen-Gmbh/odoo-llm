@@ -389,3 +389,113 @@ class TestCollectionMemoryBatching(TransactionCase):
         new_messages = self.collection.message_ids - before
         resets = new_messages.filtered(lambda m: "Reset 2 resources" in (m.body or ""))
         self.assertEqual(len(resets), 1, new_messages.mapped("body"))
+
+    # ------------------------------------------------------------------
+    # 9-pass review 2026-11-30, wave 2 (LLM-P5–P9)
+    # ------------------------------------------------------------------
+
+    def test_embed_resources_embeds_every_collection(self):
+        """LLM-P5: a call on two collections embeds both (the ``return``
+        inside the loop stopped after the first) and sums the results."""
+        second = self.env["llm.knowledge.collection"].create(
+            {
+                "name": "Mem Coll 2",
+                "embedding_model_id": self.embed_model.id,
+                "store_id": self.store.id,
+            }
+        )
+        first_res = self._resource(self.partners[0], chunks=2)
+        second_res = self._resource(self.partners[1], chunks=3, collection=False)
+        second_res.collection_ids = [(4, second.id)]
+        result = (self.collection | second).embed_resources()
+        self.assertEqual(
+            sorted(self.inserted),
+            sorted(first_res.chunk_ids.ids + second_res.chunk_ids.ids),
+        )
+        self.assertEqual(first_res.state, "ready")
+        self.assertEqual(second_res.state, "ready")
+        self.assertEqual(
+            result, {"success": True, "processed_chunks": 5, "processed_resources": 2}
+        )
+
+    def test_removed_resources_batched_store_call_and_one_message(self):
+        """LLM-P6: removing three resources → one ``delete_vectors`` call with
+        all their chunk ids and one collection message (was two messages and
+        one store call per resource)."""
+        resources = self.Resource.browse()
+        for partner in self.partners[:3]:
+            resources |= self._resource(partner, state="ready", chunks=2)
+        deleted = []
+        before = self.collection.message_ids
+        with (
+            patch.object(
+                type(self.env["llm.store"]),
+                "collection_exists",
+                lambda store, cid: True,
+            ),
+            patch.object(
+                type(self.collection),
+                "delete_vectors",
+                lambda coll, ids=None, **kw: deleted.append(sorted(ids)),
+            ),
+        ):
+            self.collection.write({"resource_ids": [(3, rid) for rid in resources.ids]})
+        self.assertEqual(deleted, [sorted(resources.chunk_ids.ids)])
+        self.assertEqual(len(self.collection.message_ids - before), 1)
+        self.assertEqual(set(resources.mapped("state")), {"chunked"})
+        self.assertFalse(
+            resources.mapped("message_ids").filtered(
+                lambda m: "Vectors removed" in (m.body or "")
+            )
+        )
+
+    def test_embedding_domain_does_not_change_env_context(self):
+        """LLM-P7: ``search_count`` with an ``embedding`` clause neither
+        writes the search term into the environment's context nor counts
+        every chunk."""
+        self._resource(self.partners[0], chunks=3)
+        Chunk = self.Chunk
+        with patch.object(
+            type(Chunk), "search", lambda model, domain, *a, **kw: model.browse()
+        ):
+            count = Chunk.search_count([("embedding", "=", "roller")])
+        self.assertEqual(count, 0)
+        self.assertNotIn("_embedding_search_term", Chunk.env.context)
+        self.assertNotIn("_embedding_search_term", self.env.context)
+        self.assertGreater(Chunk.search_count([]), 0, "plain counts still work")
+
+    def test_domain_filter_with_uid_syncs(self):
+        """LLM-P8: a domain-widget domain using ``uid`` evaluates."""
+        partner = self.env["res.partner"].create({"name": "Mem Uid Partner"})
+        self.env["llm.knowledge.domain"].create(
+            {
+                "collection_id": self.collection.id,
+                "model_id": self.partner_model.id,
+                "domain": f"[('create_uid', '=', uid), ('id', '=', {partner.id})]",
+            }
+        )
+        self.collection.sync_resources()
+        self.assertEqual(self.collection.resource_ids.mapped("res_id"), [partner.id])
+
+    def test_resource_create_applies_settings_in_one_write_per_collection(self):
+        """LLM-P9: creating many resources in a collection writes the
+        collection's chunk settings once, not once per resource."""
+        self.collection.write({"default_chunk_size": 321, "default_chunk_overlap": 12})
+        writes, spy = self._spy(self.Resource, "write")
+        with spy:
+            resources = self.Resource.create(
+                [
+                    {
+                        "name": partner.name,
+                        "model_id": self.partner_model.id,
+                        "res_id": partner.id,
+                        "collection_ids": [(4, self.collection.id)],
+                    }
+                    for partner in self.partners
+                ]
+            )
+        settings_writes = [size for size, _kw in writes if size == len(self.partners)]
+        self.assertEqual(settings_writes, [len(self.partners)])
+        self.assertFalse([size for size, _kw in writes if size == 1], writes)
+        self.assertEqual(set(resources.mapped("target_chunk_size")), {321})
+        self.assertEqual(set(resources.mapped("target_chunk_overlap")), {12})

@@ -77,10 +77,12 @@ class LLMKnowledgeChunk(models.Model):
         We store the search term in context and return an always-true domain.
         The actual vector search is handled by the search() method override.
         """
-        # Store search term in context for search() to pick up
-        self.env.context = dict(self.env.context, _embedding_search_term=value)
-
-        # Return always-true domain (search() will handle the actual filtering)
+        # KOENIG fork (LLM-P7): never assign ``self.env.context`` — that
+        # overwrote the shared environment's context, so the search term
+        # leaked into every later search on that env. ``search`` /
+        # ``search_fetch`` / ``search_count`` take the term out of the domain
+        # before this runs; a path that still reaches it (e.g. read_group)
+        # gets an always-true clause.
         return [("id", ">", 0)]
 
     @api.depends("resource_id.name", "sequence")
@@ -301,6 +303,16 @@ class LLMKnowledgeChunk(models.Model):
             return super().search_fetch(
                 domain, field_names, offset=offset, limit=limit, order=order
             )
+
+    @api.model
+    def search_count(self, domain, limit=None):
+        """KOENIG fork (LLM-P7): the list pager counts with ``search_count``,
+        which went through ``_search_embedding`` and counted ``id > 0`` over
+        every chunk (6.27M). A vector search counts its own result."""
+        vector_search_term, _filtered = self._parse_vector_search_domain(domain)
+        if vector_search_term:
+            return len(self.search(domain, limit=limit))
+        return super().search_count(domain, limit=limit)
 
     @api.model
     def search(self, args, offset=0, limit=None, order=None, **kwargs):  # noqa: C901

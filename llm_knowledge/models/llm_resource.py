@@ -1,4 +1,5 @@
 import logging
+from collections import defaultdict
 from datetime import timedelta
 
 from odoo import _, api, fields, models
@@ -499,19 +500,22 @@ class LLMResource(models.Model):
         # Create the resources first
         resources = super().create(vals_list)
 
-        # Process each resource that has collections
+        # Apply the first collection's settings — one write per collection
+        # instead of one per resource (KOENIG fork, LLM-P9: a sync creating
+        # many resources did an extra write for each of them).
+        by_collection = defaultdict(list)
         for resource in resources:
             if resource.collection_ids and resource.state not in ["chunked", "ready"]:
-                # Get the first collection's settings
-                collection = resource.collection_ids[0]
-                # Update the resource with the collection's settings
-                update_vals = {
+                by_collection[resource.collection_ids[0]].append(resource.id)
+        for collection, resource_ids in by_collection.items():
+            self.browse(resource_ids).write(
+                {
                     "target_chunk_size": collection.default_chunk_size,
                     "target_chunk_overlap": collection.default_chunk_overlap,
                     "chunker": collection.default_chunker,
                     "parser": collection.default_parser,
                 }
-                resource.write(update_vals)
+            )
 
         return resources
 

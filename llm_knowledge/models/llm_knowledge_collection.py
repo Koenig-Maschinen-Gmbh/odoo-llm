@@ -5,7 +5,10 @@ from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 from odoo.osv import expression
 from odoo.tools import SQL
+from odoo.tools.misc import split_every
+from odoo.tools.safe_eval import datetime as safe_datetime
 from odoo.tools.safe_eval import safe_eval
+from odoo.tools.safe_eval import time as safe_time
 
 from .llm_resource_chunker import DEFAULT_CHUNK_OVERLAP, DEFAULT_CHUNK_SIZE
 
@@ -396,7 +399,12 @@ class LLMKnowledgeCollection(models.Model):
                     )
                     continue
 
-                domain = safe_eval(domain_filter.domain)
+                # KOENIG fork (LLM-P8): the domain widget writes ``uid`` /
+                # ``context_today`` / ``time`` domains — evaluate them with the
+                # usual domain context instead of failing with NameError.
+                domain = safe_eval(
+                    domain_filter.domain, collection._domain_eval_context()
+                )
                 model_id = domain_filter.model_id.id
                 filters_by_model.setdefault(model_id, (model_name, []))[1].append(
                     domain
@@ -567,6 +575,10 @@ class LLMKnowledgeCollection(models.Model):
         every batch already was) and the cache is released after each group.
         """
         Chunk = self.env["llm.knowledge.chunk"]
+        # KOENIG fork (LLM-P5): one result per collection — the ``return``
+        # inside the loop embedded only the first collection of a multi-record
+        # call.
+        results = []
         for collection in self:
             if not collection.embedding_model_id:
                 collection._post_styled_message(
@@ -718,9 +730,44 @@ class LLMKnowledgeCollection(models.Model):
                     # Release the group's chunks and resources from the cache
                     self.env.invalidate_all()
 
-            return collection._finalize_embedding(
-                [], processed_chunks_count, already_marked=ready_count
+            results.append(
+                collection._finalize_embedding(
+                    [], processed_chunks_count, already_marked=ready_count
+                )
             )
+        return self._merge_embedding_results(results)
+
+    @api.model
+    def _merge_embedding_results(self, results):
+        """One collection: its result dict (unchanged contract); several: the
+        sums, ``success`` when every collection succeeded; none: ``None``."""
+        results = [result for result in results if result]
+        if not results:
+            return None
+        if len(results) == 1:
+            return results[0]
+        return {
+            "success": all(result.get("success") for result in results),
+            "processed_chunks": sum(
+                result.get("processed_chunks", 0) for result in results
+            ),
+            "processed_resources": sum(
+                result.get("processed_resources", 0) for result in results
+            ),
+        }
+
+    def _domain_eval_context(self):
+        """Evaluation context of a domain-filter domain (KOENIG fork, LLM-P8),
+        as ``ir.rule`` / ``ir.filters`` domains get it."""
+        return {
+            "uid": self.env.uid,
+            "user": self.env.user,
+            "time": safe_time,
+            "datetime": safe_datetime,
+            "context_today": lambda: fields.Date.context_today(self),
+            "company_id": self.env.company.id,
+            "company_ids": self.env.companies.ids,
+        }
 
     def _post_resources_error(self, resource_ids, error_msg, batch_num):
         resources = self.env["llm.resource"].browse(list(resource_ids))
@@ -1033,25 +1080,65 @@ class LLMKnowledgeCollection(models.Model):
     def _handle_removed_resources(self, removed_resource_ids):
         """Handle cleanup for resources that were removed from this collection.
 
+        KOENIG fork (9-pass review 2026-11-30, LLM-P6): per page of
+        ``RESOURCE_BATCH`` resources one ``delete_vectors`` call with all their
+        chunk ids, one state reset write and ONE summary message on the
+        collection — the per-resource loop made two chatter messages and one
+        store call per resource (≈ 200k messages for a sync that removes 100k
+        resources, in one transaction).
+
         Args:
             removed_resource_ids: List of resource IDs that were removed
         """
         self.ensure_one()
-
-        if removed_resource_ids:
-            _logger.info(
-                f"Resources {removed_resource_ids} were removed from collection {self.id}"
+        if not removed_resource_ids:
+            return True
+        _logger.info(
+            "%d resources were removed from collection %s",
+            len(removed_resource_ids),
+            self.id,
+        )
+        store_ready = bool(self.store_id) and self.store_id.collection_exists(self.id)
+        Chunk = self.env["llm.knowledge.chunk"]
+        removed_chunks = failed_pages = 0
+        for page in split_every(RESOURCE_BATCH, list(removed_resource_ids)):
+            resources = self.env["llm.resource"].browse(page)
+            if store_ready:
+                chunk_ids = Chunk.search([("resource_id", "in", list(page))]).ids
+                if chunk_ids:
+                    try:
+                        self.delete_vectors(ids=chunk_ids)
+                        removed_chunks += len(chunk_ids)
+                    except Exception as e:  # noqa: BLE001 — the store may be down; keep the removal
+                        failed_pages += 1
+                        _logger.warning(
+                            "Error removing vectors of %d resources from collection %s: %s",
+                            len(page),
+                            self.id,
+                            e,
+                        )
+            # Reset resources that left every collection (one write per page).
+            resources.filtered(
+                lambda r: r.state == "ready" and not r.collection_ids
+            ).write({"state": "chunked"})
+            self.env.invalidate_all()
+        if removed_chunks:
+            self._post_styled_message(
+                _(
+                    "Vectors of %(chunks)s chunks removed for %(resources)s resources.",
+                    chunks=removed_chunks,
+                    resources=len(removed_resource_ids),
+                ),
+                "info",
             )
-
-            # Process each removed resource
-            resources = self.env["llm.resource"].browse(removed_resource_ids)
-            for resource in resources:
-                # Handle resource removal (vector cleanup)
-                self._handle_resource_removal(resource)
-
-                # Reset resource state if needed
-                resource._reset_state_if_needed()
-
+        if failed_pages:
+            self._post_styled_message(
+                _(
+                    "Error removing vectors for %(pages)s of the removed resource pages; see the server log.",
+                    pages=failed_pages,
+                ),
+                "warning",
+            )
         return True
 
     def _handle_resource_removal(self, resource):
