@@ -1,3 +1,15 @@
+18.0.1.45.4 (2026-11-30)
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+* [FIX] Chat page froze after a follow-up message (renderer at 100 % CPU for
+  minutes while a run was active). The sidebar started its 1 s elapsed-time
+  interval from template helpers inside ``t-foreach``, where OWL binds
+  ``this`` to the loop scope, so the timer guard never saw the running timer:
+  every render added an interval that was never cleared (measured on
+  intranettest: ~12 new intervals and 13–19 sidebar renders per second). The
+  interval is now owned by one ``useEffect`` keyed on the pure
+  ``hasRunningThread`` getter. Hoot test ``llm_sidebar_tick.test.js``.
+
 18.0.1.45.3 (2026-11-17)
 ~~~~~~~~~~~~~~~~~~~~~~~~
 

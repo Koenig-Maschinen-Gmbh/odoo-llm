@@ -32,7 +32,7 @@ Use cases include customer support automation, data analysis, training assistanc
 Contact: support@apexive.com
     """,
     "category": "Productivity, Discuss",
-    "version": "18.0.1.45.3",
+    "version": "18.0.1.45.4",
     "depends": ["base", "mail", "web", "llm", "llm_tool"],
     "author": "Apexive Solutions LLC",
     "website": "https://github.com/apexive/odoo-llm",
@@ -139,6 +139,9 @@ Contact: support@apexive.com
             # 2026-11-12 browser re-check — HUD stats load the NEXT thread on a
             # switch (component loaded via web.assets_backend on the test page).
             "llm_thread/static/tests/llm_thread_hud_stats.test.js",
+            # B1 (2026-11-30) — sidebar elapsed tick: one interval, owned by an
+            # effect (component loaded via web.assets_backend on the test page).
+            "llm_thread/static/tests/llm_sidebar_tick.test.js",
         ],
     },
     "images": [

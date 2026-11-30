@@ -1,7 +1,7 @@
 /** @odoo-module **/
 
 import { _t } from "@web/core/l10n/translation";
-import { Component, onMounted, onWillUnmount, status, useState } from "@odoo/owl";
+import { Component, onWillUnmount, status, useEffect, useState } from "@odoo/owl";
 import { useService } from "@web/core/utils/hooks";
 import { debounce } from "@web/core/utils/timing";
 import { cleanTerm } from "@mail/utils/common/format";
@@ -90,45 +90,30 @@ export class LLMSidebar extends Component {
         // name doesn't contain the term.
         this._debouncedServerSearch = debounce(this._serverSearch.bind(this), 300);
 
-        // P-UX review §2.5: on-demand tick — starts only when a run is active,
-        // stops when idle. Avoids a permanent 1s interval on every sidebar.
-        this._elapsedTimer = null;
-        onMounted(() => {
-            this._maybeStartTick();
-        });
+        // P-UX review §2.5: on-demand tick — a 1 s interval only while a run
+        // is active. B1 (2026-11-30): the interval is owned by THIS effect,
+        // keyed on the pure ``hasRunningThread`` getter (evaluated with the
+        // component as ``this`` by OWL's useEffect, OCB pattern
+        // mail/static/src/core/common/attachment_view.js:33). It used to be
+        // started from template helpers called inside ``t-foreach``, where
+        // OWL binds ``this`` to the loop scope (``Object.create(ctx)``): the
+        // ``_elapsedTimer`` guard never saw the component's timer, every
+        // render of a bucket started another interval that nothing cleared,
+        // and a long run multiplied them into a render storm that froze the
+        // chat page.
+        useEffect(
+            (running) => {
+                if (!running) {
+                    return;
+                }
+                const timer = setInterval(() => this.state.elapsedTick++, 1000);
+                return () => clearInterval(timer);
+            },
+            () => [this.hasRunningThread]
+        );
         onWillUnmount(() => {
-            this._maybeStopTick();
             this._debouncedServerSearch.cancel?.();
         });
-    }
-
-    // ------------------------------------------------------------------
-    // P-CHAT M3 — on-demand elapsed timer (P-UX review §2.5)
-    // ------------------------------------------------------------------
-    _maybeStartTick() {
-        if (this._elapsedTimer) {
-            return;
-        }
-        this._elapsedTimer = setInterval(() => {
-            if (this._hasTimeSensitiveRunState()) {
-                this.state.elapsedTick++;
-            } else {
-                // Final re-render to remove stale flash icons before
-                // stopping the tick. Without this, the last render (while
-                // the flash was still active) leaves a stale icon in the
-                // DOM — the tick stops without triggering the re-render
-                // that would evaluate threadFinishedFlash → null.
-                this.state.elapsedTick++;
-                this._maybeStopTick();
-            }
-        }, 1000);
-    }
-
-    _maybeStopTick() {
-        if (this._elapsedTimer) {
-            clearInterval(this._elapsedTimer);
-            this._elapsedTimer = null;
-        }
     }
 
     // ------------------------------------------------------------------
@@ -402,23 +387,14 @@ export class LLMSidebar extends Component {
     // ------------------------------------------------------------------
     // P-CHAT M3 — run-state indicators (moved from LLMChatContainer)
     // ------------------------------------------------------------------
-    _hasTimeSensitiveRunState() {
-        let has = false;
-        // The tick is only needed for RUNNING threads (to update the
-        // elapsed mm:ss counter every second). Terminal states are now
-        // persistent (threadFinishedFlash no longer expires), so they
-        // don't need the tick — they render once and stay until a new
-        // run starts or the page is refreshed.
-        for (const s of Object.values(this.llmStore.threadRunState || {})) {
-            if (s.state === "running") {
-                has = true;
-                break;
-            }
-        }
-        if (has) {
-            this._maybeStartTick();
-        }
-        return has;
+    /**
+     * True while any thread has a running run — the only state that needs the
+     * 1 s tick (elapsed mm:ss). Terminal states persist without a tick: they
+     * render once when the run state changes. Pure: safe to call from the
+     * template and from the effect dependencies.
+     */
+    get hasRunningThread() {
+        return Object.values(this.llmStore.threadRunState || {}).some((s) => s.state === "running");
     }
 
     threadRunState(threadId) {
@@ -427,12 +403,8 @@ export class LLMSidebar extends Component {
 
     threadElapsedLabel(threadId) {
         // Touch the tick so OWL re-evaluates each second while a run is active
+        // (the interval itself is owned by the effect in setup()).
         void this.state.elapsedTick;
-        // Ensure the tick is running if any thread is active — the tick
-        // may have stopped after all threads reached terminal state, and
-        // a new bus event (run_started) won't restart it without this
-        // call (the tick only self-restarts from inside its own callback).
-        this._hasTimeSensitiveRunState();
         const st = this.threadRunState(threadId);
         if (!st || st.state !== "running" || !st.startedAt) {
             return "";
