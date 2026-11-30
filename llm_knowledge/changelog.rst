@@ -1,3 +1,18 @@
+18.0.1.5.4 (2026-11-30)
+-----------------------
+
+* [FIX] **Collection operations no longer load a whole collection** (KOENIG,
+  memory-safety plan 2026-11-30, M-O1–M-O3; collection 3 on intranettest:
+  ~481k resources / 6.17M chunks). ``embed_resources`` walks the target
+  resources in id pages of 1,000 and loads chunks per group of ~1,500 (was one
+  search over every chunk of the collection); resources are marked ready per
+  group. ``sync_resources`` reads the domain records in id pages, looks
+  existing resources up once per page (was ``search(limit=1)`` per record) and
+  removes unmatched resources page by page. ``process_resources``,
+  ``_reset_ready_resources`` and ``_apply_default_settings_to_resources`` work
+  in id pages instead of the whole ``resource_ids`` recordset. Same results;
+  chunk batch boundaries now restart per group. Test ``test_memory_batching``.
+
 18.0.1.5.3 (2026-11-05)
 -----------------------
 
