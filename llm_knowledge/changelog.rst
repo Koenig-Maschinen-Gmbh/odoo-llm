@@ -14,6 +14,11 @@
   * LK-09: stale list-view comment.
   * Deferred LK-12: named placeholders in the embed messages (msgid change,
     next translation finalization).
+  * Quality review (9-pass): 2026-11-30 fe22b404 PASS WITH FINDINGS —
+    gate GREEN 28/0 ``20261130T204250Z_test_d2u14f_llm_f_llm_knowledge``
+    and 31/0 with llm_pgvector ``20261130T204406Z_test_d2u14f_llm_pgvf_llm_knowledge``
+    ses_dd1fb8c6cffeLz1qqz7IekomlA
+    addons_koenig/00_planning/2026-11-30_sap-odata-q-acceptance/runs/ADJUDICATION_2026-11-30_9pass-llm_knowledge.md
 
 18.0.1.5.9 (2026-11-30)
 -----------------------
