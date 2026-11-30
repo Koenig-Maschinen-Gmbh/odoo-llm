@@ -588,14 +588,25 @@ class LLMResource(models.Model):
     def unlink(self):
         """KOENIG fork (U4): the chunks and memberships of deleted resources go
         by SQL cascade, which no chunk ``unlink`` sees — take their chunks off
-        the stored collection counts first."""
+        the stored collection counts. The per-collection counts are read
+        before the delete (the cascade removes the memberships) and applied
+        only after ``super()`` succeeded, so a refused unlink (access check,
+        ``@api.ondelete``) leaves the counts unchanged (9-pass LK-06)."""
+        deltas = {}
         if self.ids:
-            self.env["llm.knowledge.chunk"].flush_model(["resource_id"])
+            Collection = self.env["llm.knowledge.collection"]
+            Collection._flush_chunk_count_sources()
             self.env.cr.execute(
-                "SELECT resource_id, count(*) FROM llm_knowledge_chunk WHERE resource_id = ANY(%s) GROUP BY resource_id",
+                """
+                SELECT rel.collection_id, count(*)
+                  FROM llm_knowledge_resource_collection_rel rel
+                  JOIN llm_knowledge_chunk c ON c.resource_id = rel.resource_id
+                 WHERE rel.resource_id = ANY(%s)
+                 GROUP BY rel.collection_id
+                """,
                 [self.ids],
             )
-            self.env["llm.knowledge.collection"]._shift_chunk_counts(
-                {rid: -count for rid, count in self.env.cr.fetchall()}
-            )
-        return super().unlink()
+            deltas = {cid: -count for cid, count in self.env.cr.fetchall()}
+        result = super().unlink()
+        self.env["llm.knowledge.collection"]._shift_collection_chunk_counts(deltas)
+        return result

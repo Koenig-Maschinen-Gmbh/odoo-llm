@@ -4,6 +4,7 @@ from collections import Counter
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
+from odoo.tools.lru import LRU
 
 _logger = logging.getLogger(__name__)
 
@@ -147,11 +148,6 @@ class LLMKnowledgeChunk(models.Model):
         KOENIG fork (U4): the deleted chunks leave the stored chunk count of
         their resource's collections."""
         removed = Counter(c.resource_id.id for c in self)
-        result = self._unlink_with_vectors()
-        self.env["llm.knowledge.collection"]._shift_chunk_counts({rid: -n for rid, n in removed.items()})
-        return result
-
-    def _unlink_with_vectors(self):
         # Group chunks by collection for efficient processing
         chunks_by_collection = {}
         for chunk in self:
@@ -177,7 +173,9 @@ class LLMKnowledgeChunk(models.Model):
                     )
 
         # Proceed with standard deletion
-        return super().unlink()
+        result = super().unlink()
+        self.env["llm.knowledge.collection"]._shift_chunk_counts({rid: -n for rid, n in removed.items()})
+        return result
 
     def _has_vector_search(self, domain, vector_search_term=None, query_vector=None):
         """Check if vector search should be performed.
@@ -273,9 +271,11 @@ class LLMKnowledgeChunk(models.Model):
         # (``search_fetch``) and counts it (``search_count``) with the same
         # embedding clause — each paid one provider embedding call per model.
         # The query vector is kept for the cursor's lifetime (one request;
-        # the pattern of OCB ir_actions_report.py:727 / ir_fields.py:422).
+        # the pattern of OCB ir_actions_report.py:727 / ir_fields.py:422),
+        # bounded like OCB's LRU(256) there — a cron cursor survives its
+        # commits (9-pass LK-03, 2026-11-30).
         # Failures are not cached.
-        vector_cache = self.env.cr.cache.setdefault("llm_knowledge_query_vectors", {})
+        vector_cache = self.env.cr.cache.setdefault("llm_knowledge_query_vectors", LRU(64))
         term = vector_search_term.strip()
         for model in embedding_models:
             cache_key = (model.id, term)

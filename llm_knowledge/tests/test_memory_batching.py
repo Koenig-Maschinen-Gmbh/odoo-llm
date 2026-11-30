@@ -16,6 +16,7 @@ import importlib.util
 import os
 from unittest.mock import patch
 
+from odoo.exceptions import AccessError
 from odoo.sql_db import Cursor
 from odoo.tests import TransactionCase, tagged
 from odoo.tools import mute_logger
@@ -683,6 +684,49 @@ class TestCollectionMemoryBatching(TransactionCase):
         self.assertTrue(
             self.env.ref("llm_knowledge.cron_recount_collection_chunk_counts").active
         )
+
+    def test_refused_resource_unlink_keeps_the_count(self):
+        """9-pass LK-06 (2026-11-30): the count is taken off only after
+        ``super().unlink()`` succeeded — a refused unlink (access check,
+        ``@api.ondelete``) caught by the caller leaves stored == real."""
+        resource = self._resource(self.partners[0], chunks=3)
+        self.assertEqual(self._stored(), 3)
+        with patch.object(
+            type(self.env["llm.resource"]),
+            "check_access",
+            side_effect=AccessError("refused"),
+        ):
+            # No assertRaises: it wraps the call in a savepoint that rolls the
+            # counter UPDATE back; the defect is a caller that catches the
+            # error WITHOUT a savepoint (try/except + flag pattern).
+            refused = False
+            try:
+                resource.unlink()
+            except AccessError:
+                refused = True
+        self.assertTrue(refused)
+        self.assertTrue(resource.exists())
+        self.assertEqual(self._stored(), self._real())
+        self.assertEqual(self._stored(), 3)
+        resource.unlink()
+        self.assertEqual(self._stored(), 0)
+
+    def test_query_vector_cache_is_bounded(self):
+        """9-pass LK-03 (2026-11-30): the per-cursor query-vector cache is an
+        LRU like OCB's (``ir_actions_report.py:727``) — a cron cursor survives
+        its commits, so distinct searches must not grow it without bound."""
+        self._resource(self.partners[0], state="ready", chunks=1)
+        with (
+            patch.object(
+                type(self.embed_model), "embedding", lambda model, texts: [[0.1, 0.2]]
+            ),
+            patch.object(
+                type(self.collection), "search_vectors", lambda coll, **kw: []
+            ),
+        ):
+            for i in range(80):
+                self.Chunk.search_count([("embedding", "=", f"term {i}")])
+        self.assertLessEqual(len(self.env.cr.cache["llm_knowledge_query_vectors"]), 64)
 
     def test_migration_initialises_the_count(self):
         """18.0.1.5.9 post-migrate fills the column with one GROUP BY."""

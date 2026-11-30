@@ -192,6 +192,20 @@ class LLMKnowledgeCollection(models.Model):
         self.invalidate_model(["chunk_count"])
 
     @api.model
+    def _shift_collection_chunk_counts(self, collection_deltas):
+        """Add ``{collection_id: delta}`` to the stored chunk counts."""
+        for cid, delta in collection_deltas.items():
+            if cid and delta:
+                self.env.cr.execute(
+                    SQL(
+                        "UPDATE llm_knowledge_collection SET chunk_count = COALESCE(chunk_count, 0) + %s WHERE id = %s",
+                        delta,
+                        cid,
+                    )
+                )
+        self.invalidate_model(["chunk_count"])
+
+    @api.model
     def _shift_chunk_counts_for_membership(self, changes):
         """Resources joined or left collections: ``changes`` is
         ``{collection_id: (added_resource_ids, removed_resource_ids)}``; the
@@ -213,19 +227,14 @@ class LLMKnowledgeCollection(models.Model):
             )
         )
         per_resource = dict(self.env.cr.fetchall())
+        deltas = {}
         for cid, (added, removed) in changes.items():
             delta = sum(per_resource.get(r, 0) for r in added) - sum(
                 per_resource.get(r, 0) for r in removed
             )
             if delta:
-                self.env.cr.execute(
-                    SQL(
-                        "UPDATE llm_knowledge_collection SET chunk_count = COALESCE(chunk_count, 0) + %s WHERE id = %s",
-                        delta,
-                        cid,
-                    )
-                )
-        self.invalidate_model(["chunk_count"])
+                deltas[cid] = delta
+        self._shift_collection_chunk_counts(deltas)
 
     def _recount_chunk_counts(self):
         """Recount the stored chunk count exactly, one statement per
@@ -278,7 +287,8 @@ class LLMKnowledgeCollection(models.Model):
     @api.model
     def _cron_recount_chunk_counts(self):
         """Weekly drift repair of the stored chunk counts."""
-        self.with_context(active_test=False).search([])._recount_chunk_counts()
+        # A handful of collections; every one is recounted on purpose.
+        self.with_context(active_test=False).search([])._recount_chunk_counts()  # pylint: disable=no-search-all
 
     @api.model_create_multi
     def create(self, vals_list):

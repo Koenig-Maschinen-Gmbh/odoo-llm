@@ -1,3 +1,20 @@
+18.0.1.5.10 (2026-11-30)
+------------------------
+
+* [FIX] Finishing-step 9-pass review (KOENIG, U14; adjudication
+  ``addons_koenig/00_planning/2026-11-30_sap-odata-q-acceptance/runs/ADJUDICATION_2026-11-30_9pass-llm_knowledge.md``):
+
+  * LK-06: a refused resource unlink (access check, ``@api.ondelete``)
+    caught without a savepoint no longer lowers the stored chunk count —
+    the per-collection counts are applied after ``super().unlink()``.
+  * LK-03: the per-cursor query-vector cache is an ``LRU(64)`` (OCB
+    ``ir_actions_report.py`` pattern); a cron cursor survives its commits.
+  * LK-05: vector clean-up back inside ``unlink`` (pylint W8106/W8164).
+  * LK-04: German strings of the 18.0.1.5.9 recount button, help and cron.
+  * LK-09: stale list-view comment.
+  * Deferred LK-12: named placeholders in the embed messages (msgid change,
+    next translation finalization).
+
 18.0.1.5.9 (2026-11-30)
 -----------------------
 
