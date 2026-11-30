@@ -1,3 +1,17 @@
+18.0.1.5.7 (2026-11-30)
+-----------------------
+
+* [FIX] **Collection list and kanban no longer count chunks per row**
+  (KOENIG, judge J1-7): one SQL count over every chunk per row took 19.8 s
+  cold on intranettest; the form shows the chunk count.
+* [FIX] **Resource-side removal is grouped by collection** (J1-8): one
+  ``_handle_removed_resources`` call per collection.
+* [FIX] **One embedding per request** (J1-9): the query vector is cached per
+  cursor, so a list page and its count embed the search term once.
+* [TEST] ACL hardening creates one record per model and asserts the manager
+  finds it (J2-7). LLM-P3 and LLM-P11 of the 9-pass review were test-only
+  rows (no code change).
+
 18.0.1.5.6 (2026-11-30)
 -----------------------
 
