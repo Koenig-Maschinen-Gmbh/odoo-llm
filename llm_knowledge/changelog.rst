@@ -1,3 +1,23 @@
+18.0.1.5.5 (2026-11-30)
+-----------------------
+
+* [FIX] **Collection views no longer load every chunk and resource id**
+  (KOENIG, 9-pass review 2026-11-30, LLM-P1). ``resource_count`` and
+  ``chunk_count`` are counted in SQL (relation table, joined to chunks); the
+  computed ``chunk_ids`` field and the form's Resources / Chunks pages are
+  removed (collection 3 on intranettest: ~481k resources / 6.17M chunks were
+  loaded by the list, kanban and form views). The Resources / Chunks stat
+  buttons open both lists. Measured: the chunk count for all five collections
+  takes ≈ 7.6 s on intranettest (index-only scan, warm cache).
+* [FIX] **Resources action** uses ``("collection_ids", "=", id)`` instead of
+  an id list (LLM-P2); removed resources of a ``resource_ids`` write are found
+  by set difference instead of an O(n²) list scan (LLM-P3).
+* [FIX] **Embedding batch in a savepoint** (LLM-P4): a database error in the
+  store insert (pgvector writes on the same cursor) rolls back only its batch;
+  the error message and the later batches run (was InFailedSqlTransaction).
+* [FIX] **Reindex without store** posts the reset message once (LLM-N1).
+  Tests ``test_memory_batching``.
+
 18.0.1.5.4 (2026-11-30)
 -----------------------
 
