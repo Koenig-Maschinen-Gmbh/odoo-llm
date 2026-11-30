@@ -1,4 +1,5 @@
 import logging
+from collections import defaultdict
 from datetime import timedelta
 
 from odoo import _, api, fields, models
@@ -499,19 +500,22 @@ class LLMResource(models.Model):
         # Create the resources first
         resources = super().create(vals_list)
 
-        # Process each resource that has collections
+        # Apply the first collection's settings — one write per collection
+        # instead of one per resource (KOENIG fork, LLM-P9: a sync creating
+        # many resources did an extra write for each of them).
+        by_collection = defaultdict(list)
         for resource in resources:
             if resource.collection_ids and resource.state not in ["chunked", "ready"]:
-                # Get the first collection's settings
-                collection = resource.collection_ids[0]
-                # Update the resource with the collection's settings
-                update_vals = {
+                by_collection[resource.collection_ids[0]].append(resource.id)
+        for collection, resource_ids in by_collection.items():
+            self.browse(resource_ids).write(
+                {
                     "target_chunk_size": collection.default_chunk_size,
                     "target_chunk_overlap": collection.default_chunk_overlap,
                     "chunker": collection.default_chunker,
                     "parser": collection.default_parser,
                 }
-                resource.write(update_vals)
+            )
 
         return resources
 
@@ -532,26 +536,23 @@ class LLMResource(models.Model):
     def _handle_collection_ids_change(self, old_collections_by_resource):
         """Handle changes to collection_ids field.
 
+        KOENIG fork (judge J1-8, 2026-11-30): the removed resources are grouped
+        by collection — one ``_handle_removed_resources`` call (one store
+        delete, one message) per collection instead of one per resource.
+
         Args:
             old_collections_by_resource: Dictionary mapping resource IDs to their previous collection IDs
         """
+        removed_by_collection = defaultdict(list)
         for resource in self:
-            old_collection_ids = old_collections_by_resource.get(resource.id, [])
-            current_collection_ids = resource.collection_ids.ids
+            current_collection_ids = set(resource.collection_ids.ids)
+            for cid in old_collections_by_resource.get(resource.id, []):
+                if cid not in current_collection_ids:
+                    removed_by_collection[cid].append(resource.id)
 
-            # Find collections that the resource was removed from
-            removed_collection_ids = [
-                cid for cid in old_collection_ids if cid not in current_collection_ids
-            ]
-
-            # Clean up vectors in those collections' stores
-            if removed_collection_ids:
-                collections = self.env["llm.knowledge.collection"].browse(
-                    removed_collection_ids
-                )
-                for collection in collections:
-                    # Use the collection's method to handle resource removal
-                    collection._handle_removed_resources([resource.id])
+        Collection = self.env["llm.knowledge.collection"]
+        for cid, resource_ids in removed_by_collection.items():
+            Collection.browse(cid)._handle_removed_resources(resource_ids)
 
         return True
 

@@ -1,3 +1,57 @@
+18.0.1.5.7 (2026-11-30)
+-----------------------
+
+* [FIX] **Collection list and kanban no longer count chunks per row**
+  (KOENIG, judge J1-7): one SQL count over every chunk per row took 19.8 s
+  cold on intranettest; the form shows the chunk count.
+* [FIX] **Resource-side removal is grouped by collection** (J1-8): one
+  ``_handle_removed_resources`` call per collection.
+* [FIX] **One embedding per request** (J1-9): the query vector is cached per
+  cursor, so a list page and its count embed the search term once.
+* [TEST] ACL hardening creates one record per model and asserts the manager
+  finds it (J2-7). LLM-P3 and LLM-P11 of the 9-pass review were test-only
+  rows (no code change).
+
+18.0.1.5.6 (2026-11-30)
+-----------------------
+
+* [FIX] **Embedding several collections** (KOENIG, 9-pass review 2026-11-30,
+  LLM-P5): ``embed_resources`` returns after the loop — a multi-record call
+  embedded only the first collection; several collections return the sums.
+* [FIX] **Removing resources from a collection** (LLM-P6): one
+  ``delete_vectors`` call per page of ``RESOURCE_BATCH`` resources, one state
+  reset write and one summary message (was two chatter messages and one store
+  call per resource).
+* [FIX] **Embedding search no longer writes the environment context**
+  (LLM-P7); ``search_count`` with an ``embedding`` clause counts the vector
+  search result instead of every chunk.
+* [FIX] **Domain filters** evaluate with ``uid``, ``user``, ``time``,
+  ``datetime`` and ``context_today`` (LLM-P8).
+* [FIX] **Resource create** writes the collection's chunk settings once per
+  collection instead of once per resource (LLM-P9).
+* [TEST] ACL hardening asserts the write case and the manager search result
+  (LLM-P11). Tests ``test_memory_batching``, ``test_knowledge_acl_hardening``.
+
+18.0.1.5.5 (2026-11-30)
+-----------------------
+
+* [FIX] **Collection views no longer load every chunk and resource id**
+  (KOENIG, 9-pass review 2026-11-30, LLM-P1). ``resource_count`` and
+  ``chunk_count`` are counted in SQL (relation table, joined to chunks); the
+  computed ``chunk_ids`` field and the form's Resources / Chunks pages are
+  removed (collection 3 on intranettest: ~481k resources / 6.17M chunks were
+  loaded by the list, kanban and form views). The Resources / Chunks stat
+  buttons open both lists. Measured: the chunk count for all five collections
+  takes ≈ 7.6 s on intranettest (index-only scan, warm cache).
+* [FIX] **Resources action** uses ``("collection_ids", "=", id)`` instead of
+  an id list (LLM-P2); removed resources of a ``resource_ids`` write are found
+  by set difference instead of an O(n²) list scan (LLM-P3).
+* [FIX] **Embedding batch in a savepoint** (LLM-P4): a database error in the
+  store insert (pgvector writes on the same cursor) rolls back only its batch;
+  the error message and the later batches run (was InFailedSqlTransaction).
+* [FIX] **Reindex without store** posts the reset message once (LLM-N1).
+  Tests ``test_memory_batching``.
+
 18.0.1.5.4 (2026-11-30)
 -----------------------
 

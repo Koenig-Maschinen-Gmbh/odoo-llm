@@ -77,10 +77,12 @@ class LLMKnowledgeChunk(models.Model):
         We store the search term in context and return an always-true domain.
         The actual vector search is handled by the search() method override.
         """
-        # Store search term in context for search() to pick up
-        self.env.context = dict(self.env.context, _embedding_search_term=value)
-
-        # Return always-true domain (search() will handle the actual filtering)
+        # KOENIG fork (LLM-P7): never assign ``self.env.context`` — that
+        # overwrote the shared environment's context, so the search term
+        # leaked into every later search on that env. ``search`` /
+        # ``search_fetch`` / ``search_count`` take the term out of the domain
+        # before this runs; a path that still reaches it (e.g. read_group)
+        # gets an always-true clause.
         return [("id", ">", 0)]
 
     @api.depends("resource_id.name", "sequence")
@@ -238,11 +240,21 @@ class LLMKnowledgeChunk(models.Model):
             return model_vector_map, collections
 
         failed = []
+        # KOENIG fork (judge J1-9, 2026-11-30): a list view fetches the page
+        # (``search_fetch``) and counts it (``search_count``) with the same
+        # embedding clause — each paid one provider embedding call per model.
+        # The query vector is kept for the cursor's lifetime (one request;
+        # the pattern of OCB ir_actions_report.py:727 / ir_fields.py:422).
+        # Failures are not cached.
+        vector_cache = self.env.cr.cache.setdefault("llm_knowledge_query_vectors", {})
+        term = vector_search_term.strip()
         for model in embedding_models:
+            cache_key = (model.id, term)
+            if cache_key in vector_cache:
+                model_vector_map[model.id] = vector_cache[cache_key]
+                continue
             try:
-                model_vector_map[model.id] = model.embedding(
-                    vector_search_term.strip()
-                )[0]
+                model_vector_map[model.id] = vector_cache[cache_key] = model.embedding(term)[0]
             except Exception as exc:
                 failed.append(
                     {
@@ -301,6 +313,16 @@ class LLMKnowledgeChunk(models.Model):
             return super().search_fetch(
                 domain, field_names, offset=offset, limit=limit, order=order
             )
+
+    @api.model
+    def search_count(self, domain, limit=None):
+        """KOENIG fork (LLM-P7): the list pager counts with ``search_count``,
+        which went through ``_search_embedding`` and counted ``id > 0`` over
+        every chunk (6.27M). A vector search counts its own result."""
+        vector_search_term, _filtered = self._parse_vector_search_domain(domain)
+        if vector_search_term:
+            return len(self.search(domain, limit=limit))
+        return super().search_count(domain, limit=limit)
 
     @api.model
     def search(self, args, offset=0, limit=None, order=None, **kwargs):  # noqa: C901
