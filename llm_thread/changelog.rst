@@ -1,3 +1,14 @@
+18.0.1.45.5 (2026-11-30)
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+* [IMP] Sidebar tick follow-ups (9-pass review F2–F5): two Hoot tests — the
+  tick stops when the sidebar unmounts during a run, and stays at one per
+  second while the running thread's date bucket is collapsed; ``advanceTime``
+  / ``animationFrame`` imported from ``@odoo/hoot`` (the ``@odoo/hoot-mock``
+  re-exports are deprecated); the effect comment cites OCB's clock hook
+  ``point_of_sale/static/src/app/utils/time_hook.js``; ``threadFinishedFlash``
+  no longer touches the tick (its result does not change with time).
+
 18.0.1.45.4 (2026-11-30)
 ~~~~~~~~~~~~~~~~~~~~~~~~
 

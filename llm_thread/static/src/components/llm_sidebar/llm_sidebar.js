@@ -93,8 +93,9 @@ export class LLMSidebar extends Component {
         // P-UX review §2.5: on-demand tick — a 1 s interval only while a run
         // is active. B1 (2026-11-30): the interval is owned by THIS effect,
         // keyed on the pure ``hasRunningThread`` getter (evaluated with the
-        // component as ``this`` by OWL's useEffect, OCB pattern
-        // mail/static/src/core/common/attachment_view.js:33). It used to be
+        // component as ``this`` by OWL's useEffect); the effect starts the
+        // interval and its cleanup clears it, like OCB's clock hook
+        // point_of_sale/static/src/app/utils/time_hook.js (useTime). It used to be
         // started from template helpers called inside ``t-foreach``, where
         // OWL binds ``this`` to the loop scope (``Object.create(ctx)``): the
         // ``_elapsedTimer`` guard never saw the component's timer, every
@@ -417,7 +418,8 @@ export class LLMSidebar extends Component {
     }
 
     threadFinishedFlash(threadId) {
-        void this.state.elapsedTick;
+        // No tick touch: the terminal state does not change with time (the
+        // 3-second flash window is gone, see below).
         const st = this.threadRunState(threadId);
         if (!st || !st.finishedAt) {
             return null;

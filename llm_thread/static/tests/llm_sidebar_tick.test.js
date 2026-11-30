@@ -1,12 +1,12 @@
 /** @odoo-module **/
 
-import { advanceTime, animationFrame } from "@odoo/hoot-mock";
-import { describe, expect, test } from "@odoo/hoot";
+import { advanceTime, animationFrame, describe, expect, test } from "@odoo/hoot";
 import { mountWithCleanup, patchWithCleanup } from "@web/../tests/web_test_helpers";
 import { translatedTerms, translationLoaded } from "@web/core/l10n/translation";
 import { LLMSidebar } from "@llm_thread/components/llm_sidebar/llm_sidebar";
 import { localization } from "@web/core/l10n/localization";
-import { reactive } from "@odoo/owl";
+import { Component, reactive, useState, xml } from "@odoo/owl";
+import { browser } from "@web/core/browser/browser";
 
 // Same as llm_live_stream.test.js: the minimal env loads no translations, so
 // mark them loaded to let the sidebar's lazy _t() labels render.
@@ -60,6 +60,15 @@ function makeStores() {
     return { llmStore, env };
 }
 
+function patchLocalization() {
+    // The minimal env loads no localization; the row tooltips format dates
+    patchWithCleanup(localization, {
+        dateFormat: "MM/dd/yyyy",
+        timeFormat: "HH:mm:ss",
+        dateTimeFormat: "MM/dd/yyyy HH:mm:ss",
+    });
+}
+
 async function tick(sidebar, seconds) {
     for (let i = 0; i < seconds; i++) {
         await advanceTime(1000);
@@ -100,5 +109,51 @@ describe("llm_thread — sidebar elapsed tick (B1)", () => {
         await animationFrame();
         const resumed = sidebar.state.elapsedTick;
         expect((await tick(sidebar, 3)) - resumed).toBe(3);
+    });
+
+    test("the tick stops when the sidebar is unmounted during a run (F2)", async () => {
+        const { env } = makeStores();
+        patchLocalization();
+        let sidebar = null;
+        patchWithCleanup(LLMSidebar.prototype, {
+            setup() {
+                super.setup(...arguments);
+                sidebar = this;
+            },
+        });
+        class Host extends Component {
+            static components = { LLMSidebar };
+            static props = ["*"];
+            static template = xml`<LLMSidebar t-if="state.show"/>`;
+            setup() {
+                this.state = useState({ show: true });
+            }
+        }
+        const host = await mountWithCleanup(Host, { env, noMainContainer: true });
+        await animationFrame();
+        const start = sidebar.state.elapsedTick;
+        expect((await tick(sidebar, 2)) - start).toBe(2);
+        host.state.show = false;
+        await animationFrame();
+        expect(".o-llm-thread-item").toHaveCount(0);
+        const atUnmount = sidebar.state.elapsedTick;
+        // the effect cleanup cleared the interval: no tick on a destroyed component
+        expect(await tick(sidebar, 5)).toBe(atUnmount);
+    });
+
+    test("one tick per second while the running thread's bucket is collapsed (F2)", async () => {
+        // The collapsed bucket renders no row, so no row helper runs: the tick
+        // still comes from the effect alone — once per second, never more.
+        patchWithCleanup(browser.localStorage, {
+            getItem: (key) => (key === "llm_thread.collapsed_buckets" ? JSON.stringify({ today: true }) : null),
+        });
+        const { env } = makeStores();
+        patchLocalization();
+        const sidebar = await mountWithCleanup(LLMSidebar, { env, props: {}, noMainContainer: true });
+        await animationFrame();
+        expect(sidebar.isBucketCollapsed("today")).toBe(true);
+        expect(".o-llm-thread-item").toHaveCount(0);
+        const start = sidebar.state.elapsedTick;
+        expect((await tick(sidebar, 5)) - start).toBe(5);
     });
 });
