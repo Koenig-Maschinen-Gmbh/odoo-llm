@@ -49,6 +49,20 @@ class TestKnowledgeAclHardening(TransactionCase):
         chunk_model = self.env["llm.knowledge.chunk"].with_user(self.staff)
         with self.assertRaises(AccessError):
             chunk_model.create({"resource_id": False, "sequence": 1, "content": "x"})
+        # LLM-P11 (9-pass review 2026-11-30): the write case, on a real chunk.
+        resource = self.env["llm.resource"].create(
+            {
+                "name": "ACL Probe Resource",
+                "model_id": self.env["ir.model"]._get("res.partner").id,
+                "res_id": self.staff.partner_id.id,
+            }
+        )
+        chunk = self.env["llm.knowledge.chunk"].create(
+            {"resource_id": resource.id, "sequence": 1, "content": "secret"}
+        )
+        with self.assertRaises(AccessError):
+            chunk.with_user(self.staff).write({"content": "changed"})
+        self.assertEqual(chunk.content, "secret")
 
     def test_manager_can_search_knowledge_models(self):
         """LLM managers retain read access (search must not raise)."""
@@ -66,7 +80,11 @@ class TestKnowledgeAclHardening(TransactionCase):
         for model_name in self.knowledge_models:
             with self.subTest(model=model_name):
                 # search() applies ir.model.access; must not raise for manager.
-                self.env[model_name].with_user(manager).search([], limit=1)
+                found = self.env[model_name].with_user(manager).search([], limit=1)
+                # LLM-P11: assert the result, not only the absence of an error
+                self.assertEqual(found._name, model_name)
+                self.assertLessEqual(len(found), 1)
+                self.assertEqual(found.env.uid, manager.id)
 
     def test_embedding_table_is_manager_only(self):
         """The pgvector embedding table (raw vectors) must not be user-readable."""
