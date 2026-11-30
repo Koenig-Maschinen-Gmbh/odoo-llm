@@ -240,11 +240,21 @@ class LLMKnowledgeChunk(models.Model):
             return model_vector_map, collections
 
         failed = []
+        # KOENIG fork (judge J1-9, 2026-11-30): a list view fetches the page
+        # (``search_fetch``) and counts it (``search_count``) with the same
+        # embedding clause — each paid one provider embedding call per model.
+        # The query vector is kept for the cursor's lifetime (one request;
+        # the pattern of OCB ir_actions_report.py:727 / ir_fields.py:422).
+        # Failures are not cached.
+        vector_cache = self.env.cr.cache.setdefault("llm_knowledge_query_vectors", {})
+        term = vector_search_term.strip()
         for model in embedding_models:
+            cache_key = (model.id, term)
+            if cache_key in vector_cache:
+                model_vector_map[model.id] = vector_cache[cache_key]
+                continue
             try:
-                model_vector_map[model.id] = model.embedding(
-                    vector_search_term.strip()
-                )[0]
+                model_vector_map[model.id] = vector_cache[cache_key] = model.embedding(term)[0]
             except Exception as exc:
                 failed.append(
                     {

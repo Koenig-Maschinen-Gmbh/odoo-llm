@@ -536,26 +536,23 @@ class LLMResource(models.Model):
     def _handle_collection_ids_change(self, old_collections_by_resource):
         """Handle changes to collection_ids field.
 
+        KOENIG fork (judge J1-8, 2026-11-30): the removed resources are grouped
+        by collection — one ``_handle_removed_resources`` call (one store
+        delete, one message) per collection instead of one per resource.
+
         Args:
             old_collections_by_resource: Dictionary mapping resource IDs to their previous collection IDs
         """
+        removed_by_collection = defaultdict(list)
         for resource in self:
-            old_collection_ids = old_collections_by_resource.get(resource.id, [])
-            current_collection_ids = resource.collection_ids.ids
+            current_collection_ids = set(resource.collection_ids.ids)
+            for cid in old_collections_by_resource.get(resource.id, []):
+                if cid not in current_collection_ids:
+                    removed_by_collection[cid].append(resource.id)
 
-            # Find collections that the resource was removed from
-            removed_collection_ids = [
-                cid for cid in old_collection_ids if cid not in current_collection_ids
-            ]
-
-            # Clean up vectors in those collections' stores
-            if removed_collection_ids:
-                collections = self.env["llm.knowledge.collection"].browse(
-                    removed_collection_ids
-                )
-                for collection in collections:
-                    # Use the collection's method to handle resource removal
-                    collection._handle_removed_resources([resource.id])
+        Collection = self.env["llm.knowledge.collection"]
+        for cid, resource_ids in removed_by_collection.items():
+            Collection.browse(cid)._handle_removed_resources(resource_ids)
 
         return True
 

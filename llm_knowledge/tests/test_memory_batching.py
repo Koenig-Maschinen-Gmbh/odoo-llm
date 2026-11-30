@@ -499,3 +499,51 @@ class TestCollectionMemoryBatching(TransactionCase):
         self.assertFalse([size for size, _kw in writes if size == 1], writes)
         self.assertEqual(set(resources.mapped("target_chunk_size")), {321})
         self.assertEqual(set(resources.mapped("target_chunk_overlap")), {12})
+
+    def test_collection_list_and_kanban_do_not_count_chunks(self):
+        """J1-7 (2026-11-30): the chunk count is one SQL count over every
+        chunk of the collection (19.8 s cold on intranettest for the list);
+        it is shown on the form only, never per list/kanban row."""
+        Collection = self.env["llm.knowledge.collection"]
+        for view_type in ("list", "kanban"):
+            with self.subTest(view_type=view_type):
+                arch = Collection.get_view(view_type=view_type)["arch"]
+                self.assertNotIn('name="chunk_count"', arch)
+        form = Collection.get_view(view_type="form")["arch"]
+        self.assertIn('name="chunk_count"', form)
+
+    def test_resource_side_removal_is_grouped_by_collection(self):
+        """J1-8 (2026-11-30): taking three resources out of a collection from
+        the resource side hands them to the collection in ONE call (was one
+        store delete and one message per resource)."""
+        resources = self.Resource.browse()
+        for partner in self.partners[:3]:
+            resources |= self._resource(partner, chunks=0)
+        calls = []
+        with patch.object(
+            type(self.collection),
+            "_handle_removed_resources",
+            lambda coll, ids: calls.append((coll.id, sorted(ids))),
+        ):
+            resources.write({"collection_ids": [(3, self.collection.id)]})
+        self.assertEqual(calls, [(self.collection.id, sorted(resources.ids))])
+
+    def test_vector_list_page_and_count_embed_once(self):
+        """J1-9 (2026-11-30): a list view fetches (``search_fetch``) and counts
+        (``search_count``) with the same embedding clause; the query vector is
+        computed once per model and request."""
+        self._resource(self.partners[0], state="ready", chunks=2)
+        calls = []
+
+        def embedding(model, texts):
+            calls.append(texts)
+            return [[0.1, 0.2]]
+
+        domain = [("embedding", "=", "roller")]
+        with (
+            patch.object(type(self.embed_model), "embedding", embedding),
+            patch.object(type(self.collection), "search_vectors", lambda coll, **kw: []),
+        ):
+            self.Chunk.search_fetch(domain, ["content"], limit=80)
+            self.Chunk.search_count(domain)
+        self.assertEqual(calls, ["roller"], "one embedding call for page + count")
