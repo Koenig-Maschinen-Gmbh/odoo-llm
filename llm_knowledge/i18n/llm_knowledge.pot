@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 18.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-05 08:38+0000\n"
-"PO-Revision-Date: 2026-11-05 08:38+0000\n"
+"POT-Creation-Date: 2026-11-30 18:30+0000\n"
+"PO-Revision-Date: 2026-11-30 18:30+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -77,11 +77,6 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:llm_knowledge.view_create_rag_resource_wizard_form
 #: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_upload_resource_wizard_form
 msgid "<strong>Available placeholders for resource name:</strong>"
-msgstr ""
-
-#. module: llm_knowledge
-#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_knowledge_collection_kanban
-msgid "<strong>Chunks:</strong>"
 msgstr ""
 
 #. module: llm_knowledge
@@ -170,12 +165,6 @@ msgid "Additional metadata for this chunk"
 msgstr ""
 
 #. module: llm_knowledge
-#. odoo-python
-#: code:addons/llm_knowledge/models/llm_knowledge_collection.py:0
-msgid "All chunks already have embeddings for the selected model"
-msgstr ""
-
-#. module: llm_knowledge
 #: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_knowledge_collection_search
 msgid "Archived"
 msgstr ""
@@ -247,16 +236,6 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_knowledge_collection_form
 #: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_resource_form
 msgid "Chunks"
-msgstr ""
-
-#. module: llm_knowledge
-#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_collection__chunk_ids
-msgid "Chunks (from Resources)"
-msgstr ""
-
-#. module: llm_knowledge
-#: model:ir.model.fields,help:llm_knowledge.field_llm_knowledge_collection__chunk_ids
-msgid "Chunks belonging to the resources included in this collection."
 msgstr ""
 
 #. module: llm_knowledge
@@ -625,6 +604,14 @@ msgstr ""
 #: code:addons/llm_knowledge/models/llm_knowledge_collection.py:0
 #: code:addons/llm_knowledge/tests/test_german_translation.py:0
 msgid "Error reindexing collection: %(error)s"
+msgstr ""
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_knowledge_collection.py:0
+msgid ""
+"Error removing vectors for %(pages)s of the removed resource pages; see the "
+"server log."
 msgstr ""
 
 #. module: llm_knowledge
@@ -1144,11 +1131,6 @@ msgid "Please select resources to reset."
 msgstr ""
 
 #. module: llm_knowledge
-#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_knowledge_collection_form
-msgid "Process"
-msgstr ""
-
-#. module: llm_knowledge
 #: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_resource_form
 #: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_resource_kanban
 msgid "Process All"
@@ -1253,12 +1235,6 @@ msgstr ""
 #. module: llm_knowledge
 #: model:ir.model.fields,field_description:llm_knowledge.field_llm_resource__model_id
 msgid "Related Model"
-msgstr ""
-
-#. module: llm_knowledge
-#. odoo-python
-#: code:addons/llm_knowledge/models/llm_knowledge_collection.py:0
-msgid "Reset %(count)s resources for re-embedding with model %(model)s."
 msgstr ""
 
 #. module: llm_knowledge
@@ -1510,11 +1486,6 @@ msgid ""
 msgstr ""
 
 #. module: llm_knowledge
-#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_knowledge_collection_form
-msgid "Total Chunks"
-msgstr ""
-
-#. module: llm_knowledge
 #: model:ir.model.fields,help:llm_knowledge.field_llm_knowledge_collection__activity_exception_decoration
 #: model:ir.model.fields,help:llm_knowledge.field_llm_resource__activity_exception_decoration
 msgid "Type of the exception activity on record."
@@ -1551,6 +1522,12 @@ msgstr ""
 #. module: llm_knowledge
 #. odoo-python
 #: code:addons/llm_knowledge/models/llm_knowledge_collection.py:0
+msgid "Vectors of %(chunks)s chunks removed for %(resources)s resources."
+msgstr ""
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_knowledge_collection.py:0
 msgid "Vectors removed for resource %s"
 msgstr ""
 
@@ -1561,14 +1538,21 @@ msgid "Vectors removed from collection %s"
 msgstr ""
 
 #. module: llm_knowledge
-#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_knowledge_collection_form
-msgid "View"
-msgstr ""
-
-#. module: llm_knowledge
 #: model_terms:ir.ui.view,arch_db:llm_knowledge.view_create_rag_resource_wizard_form
 #: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_upload_resource_wizard_form
 msgid "View Resources"
+msgstr ""
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_collection__website_message_ids
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_resource__website_message_ids
+msgid "Website Messages"
+msgstr ""
+
+#. module: llm_knowledge
+#: model:ir.model.fields,help:llm_knowledge.field_llm_knowledge_collection__website_message_ids
+#: model:ir.model.fields,help:llm_knowledge.field_llm_resource__website_message_ids
+msgid "Website communication history"
 msgstr ""
 
 #. module: llm_knowledge

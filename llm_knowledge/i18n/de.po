@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 18.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-05 08:38+0000\n"
+"POT-Creation-Date: 2026-11-30 18:30+0000\n"
 "PO-Revision-Date: 2026-11-05 08:38+0000\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -79,11 +79,6 @@ msgstr "<i class=\"fa fa-puzzle-piece\" title=\"Chunks\"/>"
 #: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_upload_resource_wizard_form
 msgid "<strong>Available placeholders for resource name:</strong>"
 msgstr "<strong>Verfügbare Platzhalter für Ressourcenname:</strong>"
-
-#. module: llm_knowledge
-#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_knowledge_collection_kanban
-msgid "<strong>Chunks:</strong>"
-msgstr "<strong>Chunks:</strong>"
 
 #. module: llm_knowledge
 #: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_knowledge_collection_form
@@ -182,13 +177,6 @@ msgid "Additional metadata for this chunk"
 msgstr "Zusätzliche Metadaten für diesen Chunk"
 
 #. module: llm_knowledge
-#. odoo-python
-#: code:addons/llm_knowledge/models/llm_knowledge_collection.py:0
-msgid "All chunks already have embeddings for the selected model"
-msgstr ""
-"Alle Chunks verfügen bereits über Einbettungen für das ausgewählte Modell"
-
-#. module: llm_knowledge
 #: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_knowledge_collection_search
 msgid "Archived"
 msgstr "Archiviert"
@@ -263,16 +251,6 @@ msgstr "Chunker"
 #: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_resource_form
 msgid "Chunks"
 msgstr "Chunks"
-
-#. module: llm_knowledge
-#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_collection__chunk_ids
-msgid "Chunks (from Resources)"
-msgstr "Chunks (aus Ressourcen)"
-
-#. module: llm_knowledge
-#: model:ir.model.fields,help:llm_knowledge.field_llm_knowledge_collection__chunk_ids
-msgid "Chunks belonging to the resources included in this collection."
-msgstr "Chunks, die zu den Ressourcen dieser Sammlung gehören."
 
 #. module: llm_knowledge
 #: model_terms:ir.ui.view,arch_db:llm_knowledge.view_create_rag_resource_wizard_form
@@ -657,6 +635,16 @@ msgstr ""
 #: code:addons/llm_knowledge/tests/test_german_translation.py:0
 msgid "Error reindexing collection: %(error)s"
 msgstr "Fehler beim Neuindizieren der Sammlung: %(error)s"
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_knowledge_collection.py:0
+msgid ""
+"Error removing vectors for %(pages)s of the removed resource pages; see the "
+"server log."
+msgstr ""
+"Fehler beim Entfernen der Vektoren für %(pages)s der entfernten "
+"Ressourcenseiten; siehe Serverprotokoll."
 
 #. module: llm_knowledge
 #. odoo-python
@@ -1187,11 +1175,6 @@ msgid "Please select resources to reset."
 msgstr "Bitte wählen Sie Ressourcen zum Zurücksetzen aus."
 
 #. module: llm_knowledge
-#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_knowledge_collection_form
-msgid "Process"
-msgstr "Verarbeiten"
-
-#. module: llm_knowledge
 #: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_resource_form
 #: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_resource_kanban
 msgid "Process All"
@@ -1301,14 +1284,6 @@ msgstr "Neuindizierung für %(count)s Sammlungen angefordert."
 #: model:ir.model.fields,field_description:llm_knowledge.field_llm_resource__model_id
 msgid "Related Model"
 msgstr "Zugehöriges Modell"
-
-#. module: llm_knowledge
-#. odoo-python
-#: code:addons/llm_knowledge/models/llm_knowledge_collection.py:0
-msgid "Reset %(count)s resources for re-embedding with model %(model)s."
-msgstr ""
-"%(count)s Ressourcen für das erneute Einbetten mit dem Modell %(model)s "
-"zurückgesetzt."
 
 #. module: llm_knowledge
 #: model:ir.actions.server,name:llm_knowledge.action_mass_reset_resources
@@ -1587,11 +1562,6 @@ msgstr ""
 "hinzu und entfernt solche, die nicht mehr passen. Fortfahren?"
 
 #. module: llm_knowledge
-#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_knowledge_collection_form
-msgid "Total Chunks"
-msgstr "Gesamtzahl der Chunks"
-
-#. module: llm_knowledge
 #: model:ir.model.fields,help:llm_knowledge.field_llm_knowledge_collection__activity_exception_decoration
 #: model:ir.model.fields,help:llm_knowledge.field_llm_resource__activity_exception_decoration
 msgid "Type of the exception activity on record."
@@ -1628,6 +1598,12 @@ msgstr "Vektorspeicher"
 #. module: llm_knowledge
 #. odoo-python
 #: code:addons/llm_knowledge/models/llm_knowledge_collection.py:0
+msgid "Vectors of %(chunks)s chunks removed for %(resources)s resources."
+msgstr "Vektoren von %(chunks)s Chunks für %(resources)s Ressourcen entfernt."
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_knowledge_collection.py:0
 msgid "Vectors removed for resource %s"
 msgstr "Vektoren für Ressource %s entfernt"
 
@@ -1638,15 +1614,22 @@ msgid "Vectors removed from collection %s"
 msgstr "Vektoren aus Sammlung %s entfernt"
 
 #. module: llm_knowledge
-#: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_knowledge_collection_form
-msgid "View"
-msgstr "Ansicht"
-
-#. module: llm_knowledge
 #: model_terms:ir.ui.view,arch_db:llm_knowledge.view_create_rag_resource_wizard_form
 #: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_upload_resource_wizard_form
 msgid "View Resources"
 msgstr "Ressourcen anzeigen"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_collection__website_message_ids
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_resource__website_message_ids
+msgid "Website Messages"
+msgstr "Website-Nachrichten"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,help:llm_knowledge.field_llm_knowledge_collection__website_message_ids
+#: model:ir.model.fields,help:llm_knowledge.field_llm_resource__website_message_ids
+msgid "Website communication history"
+msgstr "Website-Kommunikationsverlauf"
 
 #. module: llm_knowledge
 #: model_terms:ir.ui.view,arch_db:llm_knowledge.view_create_rag_resource_wizard_form
@@ -1681,3 +1664,30 @@ msgstr "z. B. {filename}"
 #: model_terms:ir.ui.view,arch_db:llm_knowledge.view_create_rag_resource_wizard_form
 msgid "records."
 msgstr "Datensätze."
+
+#~ msgid "<strong>Chunks:</strong>"
+#~ msgstr "<strong>Chunks:</strong>"
+
+#~ msgid "All chunks already have embeddings for the selected model"
+#~ msgstr ""
+#~ "Alle Chunks verfügen bereits über Einbettungen für das ausgewählte Modell"
+
+#~ msgid "Chunks (from Resources)"
+#~ msgstr "Chunks (aus Ressourcen)"
+
+#~ msgid "Chunks belonging to the resources included in this collection."
+#~ msgstr "Chunks, die zu den Ressourcen dieser Sammlung gehören."
+
+#~ msgid "Process"
+#~ msgstr "Verarbeiten"
+
+#~ msgid "Reset %(count)s resources for re-embedding with model %(model)s."
+#~ msgstr ""
+#~ "%(count)s Ressourcen für das erneute Einbetten mit dem Modell %(model)s "
+#~ "zurückgesetzt."
+
+#~ msgid "Total Chunks"
+#~ msgstr "Gesamtzahl der Chunks"
+
+#~ msgid "View"
+#~ msgstr "Ansicht"

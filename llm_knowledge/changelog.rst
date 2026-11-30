@@ -1,3 +1,9 @@
+18.0.1.5.8 (2026-11-30)
+-----------------------
+
+* [I18N] German: POT regenerated, ``de.po`` merged, 4 new strings translated
+  (obsolete entries of the removed ``chunk_ids`` field dropped); 0 untranslated.
+
 18.0.1.5.7 (2026-11-30)
 -----------------------
 
