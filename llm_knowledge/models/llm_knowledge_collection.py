@@ -1,12 +1,23 @@
 import logging
+from collections import defaultdict
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
+from odoo.osv import expression
+from odoo.tools import SQL
 from odoo.tools.safe_eval import safe_eval
 
 from .llm_resource_chunker import DEFAULT_CHUNK_OVERLAP, DEFAULT_CHUNK_SIZE
 
 _logger = logging.getLogger(__name__)
+
+# KOENIG fork (memory-safety plan 2026-11-30, M-O1–M-O3): collection 3 on
+# intranettest holds ~481k resources / 6.17M chunks; loading such a collection
+# as one recordset raised MemoryError (koenig_ai_attachments, 2026-11-13).
+# Resources per id page of the collection-level operations.
+RESOURCE_BATCH = 1000
+# Chunks per embedding group (as koenig_ai_attachments.EMBED_GROUP_CHUNKS).
+EMBED_GROUP_CHUNKS = 1500
 
 
 class LLMKnowledgeCollection(models.Model):
@@ -278,18 +289,23 @@ class LLMKnowledgeCollection(models.Model):
     def _reset_ready_resources(
         self, success_message="Reset {{count}} resources for re-embedding."
     ):
-        """Finds ready resources, resets their state to 'chunked', and posts a message."""
+        """Finds ready resources, resets their state to 'chunked', and posts a message.
+
+        KOENIG fork: id pages of ``RESOURCE_BATCH`` instead of filtering the
+        whole ``resource_ids`` recordset (memory-safety plan 2026-11-30, M-O3).
+        """
         self.ensure_one()
-        ready_resources = self.resource_ids.filtered(lambda r: r.state == "ready")
-        if ready_resources:
-            count = len(ready_resources)
-            ready_resources.write({"state": "chunked"})
+        count = 0
+        for ids in self._resource_id_pages(SQL("r.state = 'ready'")):
+            resources = self.env["llm.resource"].browse(ids)
+            resources.write({"state": "chunked"})
+            resources.invalidate_recordset()
+            count += len(ids)
+        if count:
             self._post_styled_message(
                 success_message.format(count=count), message_type="info"
             )
-            return count
-        else:
-            return 0
+        return count
 
     def action_view_resources(self):
         """Open a view with all resources in this collection"""
@@ -321,6 +337,12 @@ class LLMKnowledgeCollection(models.Model):
         This will:
         1. Add new resources for records matching domain filters
         2. Remove resources that no longer match domain filters
+
+        KOENIG fork (memory-safety plan 2026-11-30, M-O2): matching records are
+        read in id pages of ``RESOURCE_BATCH`` (a domain can match all 2.78M
+        attachments on intranettest), existing resources are looked up once
+        per page instead of once per record, and the removal pass walks the
+        collection in id pages instead of holding every kept resource.
         """
         for collection in self:
             if not collection.domain_ids:
@@ -328,11 +350,8 @@ class LLMKnowledgeCollection(models.Model):
 
             created_count = 0
             linked_count = 0
-            removed_count = 0
-
-            # Find all records that match domains across all active domain filters
-            matching_records = []
-            model_map = {}  # To track which model each record belongs to
+            # {model_id: (model_name, [domain, ...])} for the removal pass
+            filters_by_model = {}
 
             # Process each model and its domain
             for domain_filter in collection.domain_ids.filtered(lambda d: d.active):
@@ -345,90 +364,36 @@ class LLMKnowledgeCollection(models.Model):
                     )
                     continue
 
-                # Get model and evaluate domain
-                model = self.env[model_name]
                 domain = safe_eval(domain_filter.domain)
+                model_id = domain_filter.model_id.id
+                filters_by_model.setdefault(model_id, (model_name, []))[1].append(
+                    domain
+                )
+                model_label = domain_filter.model_id.name
 
-                # Search records matching the domain
-                records = model.search(domain)
+                found_any = False
+                for record_ids in collection._domain_record_id_pages(
+                    model_name, domain
+                ):
+                    found_any = True
+                    created, linked = collection._sync_record_page(
+                        model_name, model_id, record_ids
+                    )
+                    created_count += created
+                    linked_count += linked
 
-                if not records:
+                if not found_any:
                     collection._post_styled_message(
                         _(
                             "No records found for model '%(model)s' with given domain.",
-                            model=domain_filter.model_id.name,
+                            model=model_label,
                         ),
                         message_type="info",
                     )
-                    continue
-
-                # Store model_id with each record for later use
-                for record in records:
-                    matching_records.append((model_name, record.id))
-                    model_map[(model_name, record.id)] = domain_filter.model_id
-
-            # Get all existing resources in the collection
-            existing_docs = collection.resource_ids
-
-            # Track which existing resources should be kept
-            docs_to_keep = self.env["llm.resource"]
-
-            # Process all matching records to create/link resources
-            for model_name, record_id in matching_records:
-                # Get actual record
-                record = self.env[model_name].browse(record_id)
-                model_id = model_map[(model_name, record_id)].id
-
-                # Check if resource already exists for this record
-                existing_doc = self.env["llm.resource"].search(
-                    [
-                        ("model_id", "=", model_id),
-                        ("res_id", "=", record_id),
-                    ],
-                    limit=1,
-                )
-
-                if existing_doc:
-                    # Document exists - add to keep list if in our collection
-                    if existing_doc in existing_docs:
-                        docs_to_keep |= existing_doc
-                    # Otherwise link it if not already in the collection
-                    elif existing_doc.id not in collection.resource_ids.ids:
-                        collection.write({"resource_ids": [(4, existing_doc.id)]})
-                        linked_count += 1
-                        docs_to_keep |= existing_doc
-                else:
-                    # Create new resource with meaningful name
-                    if hasattr(record, "display_name") and record.display_name:
-                        name = record.display_name
-                    elif hasattr(record, "name") and record.name:
-                        name = record.name
-                    else:
-                        model_display = self.env["ir.model"]._get(model_name).name
-                        name = f"{model_display} #{record_id}"
-
-                    new_doc = self.env["llm.resource"].create(
-                        {
-                            "name": name,
-                            "model_id": model_id,
-                            "res_id": record_id,
-                            "parser": "json",
-                            "collection_ids": [(4, collection.id)],
-                        }
-                    )
-                    docs_to_keep |= new_doc
-                    created_count += 1
-
-            # Find resources to remove (those in the collection but not matching any domains)
-            docs_to_remove = existing_docs - docs_to_keep
 
             # Remove resources that no longer match any domains
-            if docs_to_remove:
-                # Only remove from this collection, not delete the resources
-                collection.write(
-                    {"resource_ids": [(3, doc.id) for doc in docs_to_remove]}
-                )
-                removed_count = len(docs_to_remove)
+            # (only from this collection, the resources are not deleted)
+            removed_count = collection._remove_unmatched_resources(filters_by_model)
 
             # Post summary message
             if created_count > 0 or linked_count > 0 or removed_count > 0:
@@ -450,9 +415,15 @@ class LLMKnowledgeCollection(models.Model):
                 )
 
     def process_resources(self):
-        """Process resources through retrieval, parsing, and chunking (up to chunked state)"""
+        """Process resources through retrieval, parsing, and chunking (up to chunked state)
+
+        KOENIG fork: one id page of ``RESOURCE_BATCH`` resources per call and
+        the cache released after each page (memory-safety plan 2026-11-30, M-O3).
+        """
         for collection in self:
-            collection.resource_ids.process_resource()
+            for ids in collection._resource_id_pages():
+                self.env["llm.resource"].browse(ids).process_resource()
+                self.env.invalidate_all()
 
     def reindex_collection(self):
         """
@@ -561,7 +532,15 @@ class LLMKnowledgeCollection(models.Model):
             specific_resource_ids: Optional list of resource IDs to process.
                                 If provided, only chunks from these resources will be processed.
             batch_size: Number of chunks to process in each batch
+
+        KOENIG fork (memory-safety plan 2026-11-30, M-O1): the target resources
+        are walked in id pages of ``RESOURCE_BATCH`` and their chunks loaded in
+        groups of about ``EMBED_GROUP_CHUNKS`` — the old single chunk search
+        materialised every chunk of the collection (6.17M in collection 3 on
+        intranettest). Resources are marked ready per group (and committed, as
+        every batch already was) and the cache is released after each group.
         """
+        Chunk = self.env["llm.knowledge.chunk"]
         for collection in self:
             if not collection.embedding_model_id:
                 collection._post_styled_message(
@@ -581,131 +560,132 @@ class LLMKnowledgeCollection(models.Model):
             # Ensure the collection exists in the store
             collection._initialize_store()
 
-            # Search for chunks that belong to chunked resources in this collection
-            chunk_domain = [
-                ("collection_ids", "=", collection.id),
-            ]
-
-            # Add specific resource filter if provided
+            # Resources of this collection to process: the given ids, else
+            # every chunked resource.
             if specific_resource_ids:
-                chunk_domain.append(("resource_id", "in", specific_resource_ids))
+                condition = SQL("r.id = ANY(%s)", list(specific_resource_ids))
             else:
-                chunk_domain.append(("resource_id.state", "=", "chunked"))
+                condition = SQL("r.state = 'chunked'")
 
-            # Get all relevant chunks in one query
-            # Fetch chunks and build the target map simultaneously
-            chunks_to_process = self.env["llm.knowledge.chunk"].search(chunk_domain)
-
-            if not chunks_to_process:
+            total_chunks, total_resources = collection._count_target_chunks(condition)
+            if not total_chunks:
                 message = _("No chunks found for resources in chunked state")
                 if specific_resource_ids:
                     message += _(" for the specified resource IDs")
                 collection._post_styled_message(message, message_type="info")
                 continue
-
-            # Map resource ID to the set of its chunk IDs we intend to process
-            resource_target_chunks = {}
-            for chunk in chunks_to_process:
-                res_id = chunk.resource_id.id
-                if res_id not in resource_target_chunks:
-                    resource_target_chunks[res_id] = set()
-                resource_target_chunks[res_id].add(chunk.id)
-
-            # Process chunks in batches for efficiency
-            total_chunks = len(chunks_to_process)
-            processed_chunks_count = 0
-            # Track which resource IDs had chunks processed
-            successfully_processed_chunk_ids = (
-                set()
-            )  # Track successfully processed chunk IDs
-            if not total_chunks:
-                message = _("All chunks already have embeddings for the selected model")
-                collection._post_styled_message(message, message_type="info")
-                continue
             _logger.info(
-                f"Collection '{collection.name}': Starting embedding for {total_chunks} chunks from {len(resource_target_chunks)} resources."
+                f"Collection '{collection.name}': Starting embedding for {total_chunks} chunks from {total_resources} resources."
             )
 
-            # Process in batches
-            for batch_num, i in enumerate(range(0, total_chunks, batch_size)):
-                batch = chunks_to_process[i : i + batch_size]
-                batch_start_index = i
-                batch_end_index = i + len(batch) - 1
-                _logger.info(
-                    f"Processing batch {batch_num + 1}/{ (total_chunks + batch_size - 1)//batch_size } (chunks {batch_start_index}-{batch_end_index})..."
-                )
+            processed_chunks_count = 0
+            ready_count = 0
+            batch_num = 0
+            chunk_index = 0
+            for page_ids in collection._resource_id_pages(condition):
+                for group_ids in collection._embed_group_ids(page_ids):
+                    chunks = Chunk.search([("resource_id", "in", group_ids)])
+                    # Map resource ID to the set of its chunk IDs we intend to process
+                    resource_target_chunks = defaultdict(set)
+                    for chunk in chunks:
+                        resource_target_chunks[chunk.resource_id.id].add(chunk.id)
+                    successfully_processed_chunk_ids = set()
 
-                # Prepare chunked data for the store
-                texts = []
-                metadata_list = []
-                chunk_ids_in_batch = []  # IDs for this specific batch
-                resource_ids_in_batch = set()  # Resources touched in this batch
+                    for i in range(0, len(chunks), batch_size):
+                        batch = chunks[i : i + batch_size]
+                        batch_start_index = chunk_index
+                        batch_end_index = chunk_index + len(batch) - 1
+                        chunk_index += len(batch)
+                        _logger.info(
+                            f"Processing batch {batch_num + 1} (chunks {batch_start_index}-{batch_end_index} of {total_chunks})..."
+                        )
 
-                for chunk in batch:
-                    texts.append(chunk.content)
-                    metadata = {
-                        "resource_id": chunk.resource_id.id,
-                        "resource_name": chunk.resource_id.name,
-                        "chunk_id": chunk.id,
-                        "sequence": chunk.sequence,
-                    }
-                    # Add custom metadata if present
-                    if chunk.metadata:
-                        metadata.update(chunk.metadata)
+                        # Prepare chunked data for the store
+                        texts = []
+                        metadata_list = []
+                        chunk_ids_in_batch = []  # IDs for this specific batch
+                        resource_ids_in_batch = set()  # Resources touched in this batch
 
-                    metadata_list.append(metadata)
-                    chunk_ids_in_batch.append(chunk.id)
-                    resource_ids_in_batch.add(chunk.resource_id.id)
+                        for chunk in batch:
+                            texts.append(chunk.content)
+                            metadata = {
+                                "resource_id": chunk.resource_id.id,
+                                "resource_name": chunk.resource_id.name,
+                                "chunk_id": chunk.id,
+                                "sequence": chunk.sequence,
+                            }
+                            # Add custom metadata if present
+                            if chunk.metadata:
+                                metadata.update(chunk.metadata)
 
-                try:
-                    # Generate embeddings using the collection's embedding model
-                    embeddings = collection.embedding_model_id.embedding(texts)
-                    # Insert vectors into the store
-                    collection.insert_vectors(
-                        vectors=embeddings,
-                        metadata=metadata_list,
-                        ids=chunk_ids_in_batch,
-                    )
+                            metadata_list.append(metadata)
+                            chunk_ids_in_batch.append(chunk.id)
+                            resource_ids_in_batch.add(chunk.resource_id.id)
 
-                    # Mark chunks in this batch as successfully processed
-                    successfully_processed_chunk_ids.update(chunk_ids_in_batch)
-                    processed_chunks_count += len(batch)
+                        try:
+                            # Generate embeddings using the collection's embedding model
+                            embeddings = collection.embedding_model_id.embedding(texts)
+                            # Insert vectors into the store
+                            collection.insert_vectors(
+                                vectors=embeddings,
+                                metadata=metadata_list,
+                                ids=chunk_ids_in_batch,
+                            )
 
-                    _logger.info(
-                        f"Batch {batch_num + 1} successful. Committing transaction."
-                    )
-                    # Commit transaction after each successful batch
-                    self.env.cr.commit()
-                except Exception as e:
-                    # Format resource IDs for the message
-                    resource_ids_str = ", ".join(
-                        map(str, sorted(list(resource_ids_in_batch)))
-                    )
-                    error_msg = _(
-                        "Error processing batch %d (chunks %d-%d, resources [%s]): %s"
-                    ) % (
-                        batch_num + 1,
-                        batch_start_index,
-                        batch_end_index,
-                        resource_ids_str,
-                        str(e),
-                    )
-                    _logger.error(error_msg)
-                    collection._post_styled_message(error_msg, message_type="error")
-                    # Post messages to individual resources
-                    # Batch read all resources at once
-                    self._post_resources_error(resource_ids_in_batch, str(e), batch_num)
-                    # Continue with the next batch
+                            # Mark chunks in this batch as successfully processed
+                            successfully_processed_chunk_ids.update(chunk_ids_in_batch)
+                            processed_chunks_count += len(batch)
 
-            # Update resource states to ready - only update resources that had chunks processed
-            # Determine which resources are fully processed
-            fully_processed_resource_ids = set()
-            for res_id, target_chunks in resource_target_chunks.items():
-                if target_chunks.issubset(successfully_processed_chunk_ids):
-                    fully_processed_resource_ids.add(res_id)
+                            _logger.info(
+                                f"Batch {batch_num + 1} successful. Committing transaction."
+                            )
+                            # Commit transaction after each successful batch
+                            self.env.cr.commit()
+                        except Exception as e:
+                            # Format resource IDs for the message
+                            resource_ids_str = ", ".join(
+                                map(str, sorted(list(resource_ids_in_batch)))
+                            )
+                            error_msg = _(
+                                "Error processing batch %d (chunks %d-%d, resources [%s]): %s"
+                            ) % (
+                                batch_num + 1,
+                                batch_start_index,
+                                batch_end_index,
+                                resource_ids_str,
+                                str(e),
+                            )
+                            _logger.error(error_msg)
+                            collection._post_styled_message(
+                                error_msg, message_type="error"
+                            )
+                            # Post messages to individual resources
+                            self._post_resources_error(
+                                resource_ids_in_batch, str(e), batch_num
+                            )
+                            # Continue with the next batch
+                        batch_num += 1
+
+                    # Mark the group's fully processed resources ready
+                    ready_ids = [
+                        res_id
+                        for res_id, target_chunks in resource_target_chunks.items()
+                        if target_chunks.issubset(successfully_processed_chunk_ids)
+                    ]
+                    if ready_ids:
+                        self.env["llm.resource"].browse(ready_ids).write(
+                            {"state": "ready"}
+                        )
+                        ready_count += len(ready_ids)
+                        # pylint: disable=invalid-commit
+                        # Same contract as the per-batch commit above: a
+                        # restart loses at most one group, not the whole run.
+                        self.env.cr.commit()
+                    # Release the group's chunks and resources from the cache
+                    self.env.invalidate_all()
 
             return collection._finalize_embedding(
-                fully_processed_resource_ids, processed_chunks_count
+                [], processed_chunks_count, already_marked=ready_count
             )
 
     def _post_resources_error(self, resource_ids, error_msg, batch_num):
@@ -719,7 +699,16 @@ class LLMKnowledgeCollection(models.Model):
             )
             resource._post_styled_message(resource_error_msg, message_type="error")
 
-    def _finalize_embedding(self, fully_processed_resource_ids, processed_chunks_count):
+    def _finalize_embedding(
+        self, fully_processed_resource_ids, processed_chunks_count, already_marked=0
+    ):
+        """Mark ``fully_processed_resource_ids`` ready and post the summary.
+
+        KOENIG fork: ``embed_resources`` marks resources ready per group and
+        passes their number as ``already_marked`` (memory-safety plan
+        2026-11-30, M-O1); ``fully_processed_resource_ids`` keeps working for
+        callers that still pass ids.
+        """
         # Update states only for fully processed resources
         if fully_processed_resource_ids:
             _logger.info(
@@ -731,8 +720,9 @@ class LLMKnowledgeCollection(models.Model):
             # Final commit after state updates
             self.env.cr.commit()
 
+        doc_count = len(fully_processed_resource_ids or ()) + already_marked
+        if doc_count:
             # Prepare message with resource details for clarity
-            doc_count = len(fully_processed_resource_ids)
             msg = _(
                 "Successfully embedded %(chunks)s chunks from %(docs)s resources using %(model)s.",
                 chunks=processed_chunks_count,
@@ -777,11 +767,12 @@ class LLMKnowledgeCollection(models.Model):
         update_chunker=True,
         update_parser=True,
     ):
-        """Apply collection chunk settings to all resources in this collection"""
-        for collection in self:
-            if not collection.resource_ids:
-                continue
+        """Apply collection chunk settings to all resources in this collection
 
+        KOENIG fork: written in id pages of ``RESOURCE_BATCH`` (memory-safety
+        plan 2026-11-30, M-O3).
+        """
+        for collection in self:
             # Only update the fields that were changed
             update_vals = {}
             if update_size:
@@ -792,8 +783,217 @@ class LLMKnowledgeCollection(models.Model):
                 update_vals["chunker"] = collection.default_chunker
             if update_parser:
                 update_vals["parser"] = collection.default_parser
-            if update_vals:
-                collection.resource_ids.write(update_vals)
+            if not update_vals:
+                continue
+            for ids in collection._resource_id_pages():
+                resources = self.env["llm.resource"].browse(ids)
+                resources.write(update_vals)
+                resources.invalidate_recordset()
+
+    # ------------------------------------------------------------------
+    # KOENIG fork: bounded-memory helpers (memory-safety plan 2026-11-30)
+    # ------------------------------------------------------------------
+
+    def _resource_id_pages(self, condition=None, batch_size=None):
+        """Yield the ids of this collection's resources in ascending pages.
+
+        Keyset paging (``r.id > last``) runs a fresh query per page, so the
+        caller may change the yielded resources (state, collections) before
+        asking for the next page. ``condition``: optional ``SQL`` filter on
+        ``r`` (``llm_resource``).
+        """
+        self.ensure_one()
+        batch_size = batch_size or RESOURCE_BATCH
+        last_id = 0
+        while True:
+            self.env["llm.resource"].flush_model()
+            self.flush_model(["resource_ids"])
+            self.env.cr.execute(
+                SQL(
+                    """
+                    SELECT r.id
+                      FROM llm_resource r
+                      JOIN llm_knowledge_resource_collection_rel rel
+                        ON rel.resource_id = r.id AND rel.collection_id = %s
+                     WHERE r.id > %s AND %s
+                     ORDER BY r.id
+                     LIMIT %s
+                    """,
+                    self.id,
+                    last_id,
+                    condition or SQL("TRUE"),
+                    batch_size,
+                )
+            )
+            ids = [row[0] for row in self.env.cr.fetchall()]
+            if not ids:
+                return
+            yield ids
+            if len(ids) < batch_size:
+                return
+            last_id = ids[-1]
+
+    def _count_target_chunks(self, condition):
+        """``(chunks, resources)`` counted in SQL for the embedding log/empty check."""
+        self.ensure_one()
+        self.env["llm.knowledge.chunk"].flush_model(["resource_id"])
+        self.env["llm.resource"].flush_model(["state"])
+        self.flush_model(["resource_ids"])
+        self.env.cr.execute(
+            SQL(
+                """
+                SELECT count(c.id), count(DISTINCT c.resource_id)
+                  FROM llm_knowledge_chunk c
+                  JOIN llm_resource r ON r.id = c.resource_id
+                  JOIN llm_knowledge_resource_collection_rel rel
+                    ON rel.resource_id = r.id AND rel.collection_id = %s
+                 WHERE %s
+                """,
+                self.id,
+                condition,
+            )
+        )
+        return self.env.cr.fetchone()
+
+    def _embed_group_ids(self, resource_ids):
+        """Split ``resource_ids`` into groups of about ``EMBED_GROUP_CHUNKS``
+        chunks (same grouping as ``koenig_ai_attachments._ai_embed_groups``).
+        Resources without chunks are left out, as the old chunk search did."""
+        self.env.cr.execute(
+            SQL(
+                "SELECT resource_id, count(*) FROM llm_knowledge_chunk"
+                " WHERE resource_id = ANY(%s) GROUP BY resource_id",
+                list(resource_ids),
+            )
+        )
+        counts = dict(self.env.cr.fetchall())
+        groups, current, size = [], [], 0
+        for resource_id in resource_ids:
+            if not counts.get(resource_id):
+                continue
+            current.append(resource_id)
+            size += counts[resource_id]
+            if size >= EMBED_GROUP_CHUNKS:
+                groups.append(current)
+                current, size = [], 0
+        if current:
+            groups.append(current)
+        return groups
+
+    def _domain_record_id_pages(self, model_name, domain):
+        """Yield the ids of ``model_name`` records matching ``domain`` in
+        ascending pages of ``RESOURCE_BATCH`` (keyset on id)."""
+        model = self.env[model_name]
+        last_id = 0
+        while True:
+            records = model.search(
+                expression.AND([domain, [("id", ">", last_id)]]),
+                order="id",
+                limit=RESOURCE_BATCH,
+            )
+            if not records:
+                return
+            ids = records.ids
+            yield ids
+            if len(ids) < RESOURCE_BATCH:
+                return
+            last_id = ids[-1]
+
+    def _sync_record_page(self, model_name, model_id, record_ids):
+        """Create or link the resources of one page of matching records.
+
+        One resource lookup and one collection-membership query per page
+        replace the per-record ``search(limit=1)``. Returns ``(created, linked)``.
+        """
+        self.ensure_one()
+        Resource = self.env["llm.resource"]
+        existing = Resource.search(
+            [("model_id", "=", model_id), ("res_id", "in", record_ids)]
+        )
+        found_res_ids = set(existing.mapped("res_id"))
+        in_collection = set()
+        if existing:
+            Resource.flush_model(["collection_ids"])
+            self.flush_model(["resource_ids"])
+            self.env.cr.execute(
+                SQL(
+                    "SELECT resource_id FROM llm_knowledge_resource_collection_rel"
+                    " WHERE collection_id = %s AND resource_id = ANY(%s)",
+                    self.id,
+                    existing.ids,
+                )
+            )
+            in_collection = {row[0] for row in self.env.cr.fetchall()}
+        to_link = existing.filtered(lambda r: r.id not in in_collection)
+        if to_link:
+            # Linked from the resource side: the collection-side write loads
+            # every resource id of the collection before and after each write.
+            to_link.write({"collection_ids": [(4, self.id)]})
+
+        vals_list = []
+        missing = [rid for rid in record_ids if rid not in found_res_ids]
+        for record in self.env[model_name].browse(missing):
+            # Create new resource with meaningful name
+            if hasattr(record, "display_name") and record.display_name:
+                name = record.display_name
+            elif hasattr(record, "name") and record.name:
+                name = record.name
+            else:
+                model_display = self.env["ir.model"]._get(model_name).name
+                name = f"{model_display} #{record.id}"
+            vals_list.append(
+                {
+                    "name": name,
+                    "model_id": model_id,
+                    "res_id": record.id,
+                    "parser": "json",
+                    "collection_ids": [(4, self.id)],
+                }
+            )
+        if vals_list:
+            Resource.create(vals_list)
+        self.env.invalidate_all()
+        return len(vals_list), len(to_link)
+
+    def _remove_unmatched_resources(self, filters_by_model):
+        """Remove (not delete) collection resources whose record no longer
+        matches any active domain filter, one id page at a time.
+
+        ``filters_by_model``: ``{model_id: (model_name, [domain, ...])}``.
+        Returns the number of removed resources.
+        """
+        self.ensure_one()
+        removed = 0
+        for ids in self._resource_id_pages():
+            self.env.cr.execute(
+                SQL(
+                    "SELECT id, model_id, res_id FROM llm_resource WHERE id = ANY(%s)",
+                    ids,
+                )
+            )
+            by_model = defaultdict(dict)
+            for resource_id, model_id, res_id in self.env.cr.fetchall():
+                by_model[model_id][res_id] = resource_id
+            keep = set()
+            for model_id, res_map in by_model.items():
+                if model_id not in filters_by_model:
+                    continue
+                model_name, domains = filters_by_model[model_id]
+                for domain in domains:
+                    matched = self.env[model_name].search(
+                        expression.AND([domain, [("id", "in", list(res_map))]])
+                    )
+                    keep.update(res_map[rid] for rid in matched.ids)
+            gone = [rid for rid in ids if rid not in keep]
+            if gone:
+                # Resource-side write: same vector cleanup per resource
+                # (_handle_collection_ids_change → _handle_removed_resources).
+                self.env["llm.resource"].browse(gone).write(
+                    {"collection_ids": [(3, self.id)]}
+                )
+                removed += len(gone)
+            self.env.invalidate_all()
+        return removed
 
     # Helper method for resource-collection relationship changes
     def _handle_removed_resources(self, removed_resource_ids):
