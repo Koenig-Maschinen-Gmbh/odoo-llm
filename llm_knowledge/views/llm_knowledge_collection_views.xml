@@ -15,6 +15,12 @@
             confirm="This will synchronize the collection with domain filters, adding new resources and removing those no longer matching. Continue?"
           />
                     <button
+            name="action_recount_chunks"
+            string="Recount Chunks"
+            type="object"
+            help="Recount the stored chunk count of this collection (it is also recounted weekly)."
+          />
+                    <button
             name="action_open_upload_wizard"
             string="Upload Resources"
             type="object"

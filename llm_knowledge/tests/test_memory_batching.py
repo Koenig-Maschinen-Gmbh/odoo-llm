@@ -12,8 +12,11 @@ recordset larger than one page/group, no per-record lookup) and the unchanged
 functional result.
 """
 
+import importlib.util
+import os
 from unittest.mock import patch
 
+from odoo.sql_db import Cursor
 from odoo.tests import TransactionCase, tagged
 from odoo.tools import mute_logger
 
@@ -542,8 +545,161 @@ class TestCollectionMemoryBatching(TransactionCase):
         domain = [("embedding", "=", "roller")]
         with (
             patch.object(type(self.embed_model), "embedding", embedding),
-            patch.object(type(self.collection), "search_vectors", lambda coll, **kw: []),
+            patch.object(
+                type(self.collection), "search_vectors", lambda coll, **kw: []
+            ),
         ):
             self.Chunk.search_fetch(domain, ["content"], limit=80)
             self.Chunk.search_count(domain)
         self.assertEqual(calls, ["roller"], "one embedding call for page + count")
+
+    # ------------------------------------------------------------------
+    # U4 (2026-11-30): stored chunk count — the form counted every chunk of
+    # the collection on each open (6,174,878 for collection 3: 19.2 s cold)
+    # ------------------------------------------------------------------
+
+    def _real(self, collection=None):
+        collection = collection or self.collection
+        self.env.flush_all()
+        self.env.cr.execute(
+            """
+            SELECT count(*) FROM llm_knowledge_resource_collection_rel rel
+              JOIN llm_knowledge_chunk c ON c.resource_id = rel.resource_id
+             WHERE rel.collection_id = %s
+            """,
+            [collection.id],
+        )
+        return self.env.cr.fetchone()[0]
+
+    def _stored(self, collection=None):
+        collection = collection or self.collection
+        collection.invalidate_recordset(["chunk_count"])
+        return collection.chunk_count
+
+    def test_form_read_counts_no_chunks(self):
+        """Opening the form reads the stored count: no query touches
+        llm_knowledge_chunk."""
+        for partner in self.partners[:3]:
+            self._resource(partner, chunks=2)
+        form_fields = list(
+            self.collection.get_views([(False, "form")])["models"][
+                "llm.knowledge.collection"
+            ]["fields"]
+        )
+        self.env.flush_all()
+        self.env.invalidate_all()
+        queries = []
+        original = Cursor.execute
+
+        def spy(cr, query, params=None, log_exceptions=True):
+            queries.append(str(query))
+            return original(cr, query, params, log_exceptions)
+
+        with patch.object(Cursor, "execute", spy):
+            values = self.collection.read(form_fields)[0]
+        self.assertEqual(values["chunk_count"], 6)
+        self.assertFalse(
+            [q for q in queries if "llm_knowledge_chunk" in q],
+            "the form read counts chunks",
+        )
+
+    def test_count_follows_chunks_membership_and_unlink(self):
+        """Every path that changes the collection's chunks keeps the stored
+        count equal to the real count."""
+        resources = self.Resource.browse()
+        for partner in self.partners[:4]:
+            resources |= self._resource(partner, chunks=3)
+        outsider = self._resource(self.partners[4], chunks=2, collection=False)
+        self.assertEqual(self._stored(), 12)
+        self.assertEqual(self._stored(), self._real())
+
+        # an embed batch: chunks unchanged, count unchanged
+        self.collection.embed_resources(batch_size=2)
+        self.assertEqual(self._stored(), self._real())
+
+        # chunk unlink (re-chunking deletes the old chunks)
+        resources[0].chunk_ids[:2].unlink()
+        self.assertEqual(self._stored(), 10)
+        self.assertEqual(self._stored(), self._real())
+
+        # removal from the collection side and from the resource side
+        with patch.object(
+            type(self.collection), "_handle_removed_resources", lambda coll, ids: None
+        ):
+            self.collection.write({"resource_ids": [(3, resources[1].id)]})
+            self.assertEqual(self._stored(), 7)
+            resources[2].write({"collection_ids": [(3, self.collection.id)]})
+            self.assertEqual(self._stored(), 4)
+        self.assertEqual(self._stored(), self._real())
+
+        # joining from both sides
+        outsider.write({"collection_ids": [(4, self.collection.id)]})
+        self.assertEqual(self._stored(), 6)
+        self.collection.write({"resource_ids": [(4, resources[1].id)]})
+        self.assertEqual(self._stored(), 9)
+
+        # resource unlink (chunks and membership go by SQL cascade)
+        resources[3].unlink()
+        self.assertEqual(self._stored(), 6)
+        self.assertEqual(self._stored(), self._real())
+
+        # a collection created with resources
+        second = self.env["llm.knowledge.collection"].create(
+            {
+                "name": "Mem Coll 2",
+                "embedding_model_id": self.embed_model.id,
+                "store_id": self.store.id,
+                "resource_ids": [(6, 0, outsider.ids)],
+            }
+        )
+        self.assertEqual(self._stored(second), 2)
+        self.assertEqual(self._stored(second), self._real(second))
+        self.assertEqual(
+            self.collection._recount_chunk_counts() | second._recount_chunk_counts(), {}
+        )
+
+    def test_recount_repairs_drift(self):
+        """The recount (button and weekly cron) fixes a drifted count and
+        reports it."""
+        for partner in self.partners[:2]:
+            self._resource(partner, chunks=3)
+        self.env.flush_all()
+        self.env.cr.execute(
+            "UPDATE llm_knowledge_collection SET chunk_count = 99 WHERE id = %s",
+            [self.collection.id],
+        )
+        with mute_logger("odoo.addons.llm_knowledge.models.llm_knowledge_collection"):
+            drift = self.collection._recount_chunk_counts()
+        self.assertEqual(drift, {self.collection.id: (99, 6)})
+        self.assertEqual(self._stored(), 6)
+        self.env.cr.execute(
+            "UPDATE llm_knowledge_collection SET chunk_count = 1 WHERE id = %s",
+            [self.collection.id],
+        )
+        self.collection.invalidate_recordset(["chunk_count"])
+        with mute_logger("odoo.addons.llm_knowledge.models.llm_knowledge_collection"):
+            self.env["llm.knowledge.collection"]._cron_recount_chunk_counts()
+        self.assertEqual(self._stored(), 6)
+        self.assertTrue(
+            self.env.ref("llm_knowledge.cron_recount_collection_chunk_counts").active
+        )
+
+    def test_migration_initialises_the_count(self):
+        """18.0.1.5.9 post-migrate fills the column with one GROUP BY."""
+        for partner in self.partners[:2]:
+            self._resource(partner, chunks=2)
+        self.env.flush_all()
+        self.env.cr.execute("UPDATE llm_knowledge_collection SET chunk_count = NULL")
+        path = os.path.join(
+            os.path.dirname(__file__),
+            "..",
+            "migrations",
+            "18.0.1.5.9",
+            "post-migrate.py",
+        )
+        spec = importlib.util.spec_from_file_location("llm_knowledge_mig_1859", path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        module.migrate(self.env.cr, "18.0.1.5.8")
+        self.assertEqual(self._stored(), 4)
+        self.assertEqual(self._stored(), self._real())

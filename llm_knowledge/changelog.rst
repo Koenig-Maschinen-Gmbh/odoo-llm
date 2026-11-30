@@ -1,3 +1,18 @@
+18.0.1.5.9 (2026-11-30)
+-----------------------
+
+* [FIX] **The collection form no longer counts every chunk** (KOENIG, U4):
+  ``chunk_count`` is a stored column, kept current by SQL deltas where chunks
+  are created, moved or deleted, where resources join or leave a collection
+  and where resources are deleted (SQL cascade). The "Koenig Attachments"
+  form (6,174,878 chunks) took 19.2 s cold / ~4 s warm on intranettest.
+* [ADD] "Recount Chunks" form button and a weekly cron (one exact count per
+  collection) repair drift.
+* [MIG] ``18.0.1.5.9`` post-migrate fills the column with one GROUP BY
+  (4.0 s warm on intranettest).
+* [TEST] ``test_form_read_counts_no_chunks``, the count after every changing
+  path, drift repair, migration.
+
 18.0.1.5.8 (2026-11-30)
 -----------------------
 

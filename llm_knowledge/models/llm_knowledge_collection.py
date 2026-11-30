@@ -69,9 +69,18 @@ class LLMKnowledgeCollection(models.Model):
         string="Resource Count",
         compute="_compute_resource_count",
     )
+    # KOENIG fork (U4, 2026-11-30): stored and kept current by SQL deltas
+    # (chunk create/unlink/move, resource unlink, membership changes) — the
+    # form counted every chunk of the collection on each open (6.17M rows
+    # for collection 3 on intranettest: 19.2 s cold, ~4 s warm). Drift is
+    # repaired by ``_recount_chunk_counts`` (form button, weekly cron).
     chunk_count = fields.Integer(
         string="Chunk Count",
-        compute="_compute_chunk_count",
+        readonly=True,
+        default=0,
+        copy=False,
+        help="Number of chunks of the resources in this collection. Kept current "
+        "when chunks or memberships change; recounted weekly.",
     )
     # KOENIG fork (9-pass review 2026-11-30, LLM-P1): the computed
     # ``chunk_ids`` (every chunk of every resource) is gone — the list, kanban
@@ -146,30 +155,139 @@ class LLMKnowledgeCollection(models.Model):
         for record in self:
             record.resource_count = counts.get(record._origin.id, 0)
 
-    @api.depends("resource_ids", "resource_ids.chunk_ids")
-    def _compute_chunk_count(self):
-        """Counted in SQL (KOENIG fork, LLM-P1): ``len(chunk_ids)`` loaded
-        every chunk id of the collection (6.17M in collection 3). Measured on
-        intranettest 2026-11-30: ≈ 7.6 s for all five collections (index-only
-        scan on ``llm_knowledge_chunk.resource_id``)."""
+    # ------------------------------------------------------------------
+    # Stored chunk count (KOENIG fork, U4)
+    # ------------------------------------------------------------------
+
+    def _flush_chunk_count_sources(self):
+        """The delta queries read the relation and chunk tables in SQL."""
         self.flush_model(["resource_ids"])
+        self.env["llm.resource"].flush_model(["collection_ids"])
         self.env["llm.knowledge.chunk"].flush_model(["resource_id"])
-        counts = self._collection_counts(
-            """
-            SELECT rel.collection_id, count(*)
-              FROM llm_knowledge_resource_collection_rel rel
-              JOIN llm_knowledge_chunk c ON c.resource_id = rel.resource_id
-             WHERE rel.collection_id = ANY(%s)
-             GROUP BY rel.collection_id
-            """
+
+    @api.model
+    def _shift_chunk_counts(self, resource_deltas):
+        """Add ``{resource_id: delta}`` chunk deltas to the collections each
+        resource belongs to, in one UPDATE (no recount)."""
+        deltas = {rid: d for rid, d in resource_deltas.items() if rid and d}
+        if not deltas:
+            return
+        self._flush_chunk_count_sources()
+        self.env.cr.execute(
+            SQL(
+                """
+                UPDATE llm_knowledge_collection c
+                   SET chunk_count = COALESCE(c.chunk_count, 0) + s.delta
+                  FROM (SELECT rel.collection_id, SUM(v.delta) AS delta
+                          FROM llm_knowledge_resource_collection_rel rel
+                          JOIN unnest(%s::int[], %s::int[]) AS v(resource_id, delta)
+                            ON v.resource_id = rel.resource_id
+                         GROUP BY rel.collection_id) s
+                 WHERE c.id = s.collection_id
+                """,
+                list(deltas),
+                list(deltas.values()),
+            )
         )
-        for record in self:
-            record.chunk_count = counts.get(record._origin.id, 0)
+        self.invalidate_model(["chunk_count"])
+
+    @api.model
+    def _shift_chunk_counts_for_membership(self, changes):
+        """Resources joined or left collections: ``changes`` is
+        ``{collection_id: (added_resource_ids, removed_resource_ids)}``; the
+        delta per collection is the chunks of the added resources minus the
+        chunks of the removed ones (one count query over those resources)."""
+        changes = {
+            cid: (set(a), set(r)) for cid, (a, r) in changes.items() if cid and (a or r)
+        }
+        if not changes:
+            return
+        self._flush_chunk_count_sources()
+        resource_ids = set()
+        for added, removed in changes.values():
+            resource_ids |= added | removed
+        self.env.cr.execute(
+            SQL(
+                "SELECT resource_id, count(*) FROM llm_knowledge_chunk WHERE resource_id = ANY(%s) GROUP BY resource_id",
+                list(resource_ids),
+            )
+        )
+        per_resource = dict(self.env.cr.fetchall())
+        for cid, (added, removed) in changes.items():
+            delta = sum(per_resource.get(r, 0) for r in added) - sum(
+                per_resource.get(r, 0) for r in removed
+            )
+            if delta:
+                self.env.cr.execute(
+                    SQL(
+                        "UPDATE llm_knowledge_collection SET chunk_count = COALESCE(chunk_count, 0) + %s WHERE id = %s",
+                        delta,
+                        cid,
+                    )
+                )
+        self.invalidate_model(["chunk_count"])
+
+    def _recount_chunk_counts(self):
+        """Recount the stored chunk count exactly, one statement per
+        collection (bounded: never one query over all collections), and return
+        ``{collection_id: (stored, real)}`` for the collections that drifted."""
+        self._flush_chunk_count_sources()
+        drift = {}
+        for collection in self:
+            self.env.cr.execute(
+                SQL(
+                    """
+                    SELECT count(*)
+                      FROM llm_knowledge_resource_collection_rel rel
+                      JOIN llm_knowledge_chunk c ON c.resource_id = rel.resource_id
+                     WHERE rel.collection_id = %s
+                    """,
+                    collection.id,
+                )
+            )
+            real = self.env.cr.fetchone()[0]
+            self.env.cr.execute(
+                SQL(
+                    "SELECT chunk_count FROM llm_knowledge_collection WHERE id = %s",
+                    collection.id,
+                )
+            )
+            stored = self.env.cr.fetchone()[0] or 0
+            if stored != real:
+                drift[collection.id] = (stored, real)
+                self.env.cr.execute(
+                    SQL(
+                        "UPDATE llm_knowledge_collection SET chunk_count = %s WHERE id = %s",
+                        real,
+                        collection.id,
+                    )
+                )
+        self.invalidate_model(["chunk_count"])
+        if drift:
+            _logger.warning(
+                "llm_knowledge: chunk counts corrected (collection: stored → real): %s",
+                drift,
+            )
+        return drift
+
+    def action_recount_chunks(self):
+        """Form button: recount this collection's chunks."""
+        self._recount_chunk_counts()
+        return True
+
+    @api.model
+    def _cron_recount_chunk_counts(self):
+        """Weekly drift repair of the stored chunk counts."""
+        self.with_context(active_test=False).search([])._recount_chunk_counts()
 
     @api.model_create_multi
     def create(self, vals_list):
         """Extend create to initialize store collection if needed"""
         collections = super().create(vals_list)
+        # resources given at create already carry their chunks (KOENIG, U4)
+        self._shift_chunk_counts_for_membership(
+            {c.id: (c.resource_ids.ids, ()) for c in collections if c.resource_ids}
+        )
         for collection in collections:
             # Initialize the store if one is assigned
             if collection.store_id:
@@ -275,6 +393,13 @@ class LLMKnowledgeCollection(models.Model):
 
         # Handle resource_ids changes
         if "resource_ids" in vals:
+            # stored chunk count: chunks of joined minus left resources (U4)
+            changes = {}
+            for collection in self:
+                old_ids = set(collections_resources.get(collection.id, []))
+                new_ids = set(collection.resource_ids.ids)
+                changes[collection.id] = (new_ids - old_ids, old_ids - new_ids)
+            self._shift_chunk_counts_for_membership(changes)
             self._handle_resource_ids_change(collections_resources)
 
         return result

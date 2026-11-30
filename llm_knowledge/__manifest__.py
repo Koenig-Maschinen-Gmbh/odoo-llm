@@ -8,7 +8,7 @@
         and Chroma vector stores.
     """,
     "category": "Technical",
-    "version": "18.0.1.5.8",
+    "version": "18.0.1.5.9",
     "depends": ["llm", "llm_store"],
     "external_dependencies": {
         "python": ["requests", "markdownify", "PyMuPDF", "numpy"],
@@ -20,6 +20,7 @@
         "security/ir.model.access.csv",
         # Data / Actions
         "data/server_actions.xml",
+        "data/ir_cron.xml",
         # Views for models
         "views/llm_resource_views.xml",  # Consolidated llm.resource views
         "views/llm_knowledge_collection_views.xml",

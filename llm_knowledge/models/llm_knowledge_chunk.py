@@ -1,5 +1,6 @@
 import logging
 import threading
+from collections import Counter
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
@@ -121,8 +122,36 @@ class LLMKnowledgeChunk(models.Model):
                 models |= collection.embedding_model_id
         return models
 
+    @api.model_create_multi
+    def create(self, vals_list):
+        """KOENIG fork (U4): new chunks are added to the stored chunk count of
+        their resource's collections (one UPDATE per create batch)."""
+        chunks = super().create(vals_list)
+        self.env["llm.knowledge.collection"]._shift_chunk_counts(Counter(c.resource_id.id for c in chunks))
+        return chunks
+
+    def write(self, vals):
+        """KOENIG fork (U4): a chunk moved to another resource moves its count."""
+        if "resource_id" not in vals:
+            return super().write(vals)
+        before = Counter(c.resource_id.id for c in self)
+        result = super().write(vals)
+        deltas = Counter(c.resource_id.id for c in self)
+        deltas.subtract(before)
+        self.env["llm.knowledge.collection"]._shift_chunk_counts(dict(deltas))
+        return result
+
     def unlink(self):
-        """Override unlink to remove vectors from vector stores before deleting chunks"""
+        """Override unlink to remove vectors from vector stores before deleting chunks
+
+        KOENIG fork (U4): the deleted chunks leave the stored chunk count of
+        their resource's collections."""
+        removed = Counter(c.resource_id.id for c in self)
+        result = self._unlink_with_vectors()
+        self.env["llm.knowledge.collection"]._shift_chunk_counts({rid: -n for rid, n in removed.items()})
+        return result
+
+    def _unlink_with_vectors(self):
         # Group chunks by collection for efficient processing
         chunks_by_collection = {}
         for chunk in self:

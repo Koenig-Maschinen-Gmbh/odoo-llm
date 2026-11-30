@@ -569,6 +569,33 @@ class LLMResource(models.Model):
 
         # Handle collection changes
         if "collection_ids" in vals:
+            # stored chunk count of the joined / left collections (KOENIG, U4)
+            changes = defaultdict(lambda: (set(), set()))
+            for resource in self:
+                old_ids = set(resources_collections.get(resource.id, []))
+                new_ids = set(resource.collection_ids.ids)
+                for cid in new_ids - old_ids:
+                    changes[cid][0].add(resource.id)
+                for cid in old_ids - new_ids:
+                    changes[cid][1].add(resource.id)
+            self.env["llm.knowledge.collection"]._shift_chunk_counts_for_membership(
+                dict(changes)
+            )
             self._handle_collection_ids_change(resources_collections)
 
         return result
+
+    def unlink(self):
+        """KOENIG fork (U4): the chunks and memberships of deleted resources go
+        by SQL cascade, which no chunk ``unlink`` sees — take their chunks off
+        the stored collection counts first."""
+        if self.ids:
+            self.env["llm.knowledge.chunk"].flush_model(["resource_id"])
+            self.env.cr.execute(
+                "SELECT resource_id, count(*) FROM llm_knowledge_chunk WHERE resource_id = ANY(%s) GROUP BY resource_id",
+                [self.ids],
+            )
+            self.env["llm.knowledge.collection"]._shift_chunk_counts(
+                {rid: -count for rid, count in self.env.cr.fetchall()}
+            )
+        return super().unlink()
