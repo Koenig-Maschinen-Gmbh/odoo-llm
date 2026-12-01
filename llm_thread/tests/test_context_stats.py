@@ -1,3 +1,4 @@
+from odoo.exceptions import AccessError
 from odoo.tests import TransactionCase, tagged
 
 
@@ -151,3 +152,26 @@ class TestGetContextStats(TransactionCase):
         """The RPC layer may wrap thread_id in a list — the method handles it."""
         result = self.env["llm.thread"].get_context_stats([self.thread.id])
         self.assertIsInstance(result, dict)
+
+    def test_foreign_thread_refused(self):
+        """9-pass review 2026-12-01 F2: an internal user may not read the stats of another user's
+        thread (personal record rule ``llm_thread_rule_personal``); the owner still can."""
+        owner, other = (
+            self.env["res.users"]
+            .with_context(no_reset_password=True)
+            .create(
+                [
+                    {
+                        "name": f"Context stats {login}",
+                        "login": f"ctx_stats_{login}",
+                        "groups_id": [(6, 0, [self.env.ref("base.group_user").id])],
+                    }
+                    for login in ("owner", "other")
+                ]
+            )
+        )
+        self.thread.user_id = owner
+        with self.assertRaises(AccessError):
+            self.env["llm.thread"].with_user(other).get_context_stats(self.thread.id)
+        result = self.env["llm.thread"].with_user(owner).get_context_stats(self.thread.id)
+        self.assertIn("estimate", result)

@@ -137,7 +137,7 @@ describe("llm_thread — sidebar elapsed tick (B1)", () => {
         await animationFrame();
         expect(".o-llm-thread-item").toHaveCount(0);
         const atUnmount = sidebar.state.elapsedTick;
-        // the effect cleanup cleared the interval: no tick on a destroyed component
+        // The effect cleanup cleared the interval: no tick on a destroyed component
         expect(await tick(sidebar, 5)).toBe(atUnmount);
     });
 
@@ -145,11 +145,16 @@ describe("llm_thread — sidebar elapsed tick (B1)", () => {
         // The collapsed bucket renders no row, so no row helper runs: the tick
         // still comes from the effect alone — once per second, never more.
         patchWithCleanup(browser.localStorage, {
-            getItem: (key) => (key === "llm_thread.collapsed_buckets" ? JSON.stringify({ today: true }) : null),
+            getItem: (key) =>
+                key === "llm_thread.collapsed_buckets" ? JSON.stringify({ today: true }) : null,
         });
         const { env } = makeStores();
         patchLocalization();
-        const sidebar = await mountWithCleanup(LLMSidebar, { env, props: {}, noMainContainer: true });
+        const sidebar = await mountWithCleanup(LLMSidebar, {
+            env,
+            props: {},
+            noMainContainer: true,
+        });
         await animationFrame();
         expect(sidebar.isBucketCollapsed("today")).toBe(true);
         expect(".o-llm-thread-item").toHaveCount(0);
