@@ -1122,8 +1122,14 @@ class LLMThread(models.Model):
             thread = self.browse(thread_id) if thread_id else self
         else:
             thread = self
-        thread = thread.sudo()
         thread.ensure_one()
+        # The stats are read with sudo (model, traces); check first that the caller
+        # may read this thread at all — the RPC path took any id, so every internal
+        # user got the token/context figures of other users' threads (9-pass review
+        # 2026-12-01 F2; pattern: check_access before the sudo work,
+        # OCB addons/mail/models/mail_thread.py:4434).
+        thread.check_access("read")
+        thread = thread.sudo()
 
         # Context window + reserved output from the model record (added by
         # koenig_ai_core — may be absent if koenig_ai_core is not installed).
