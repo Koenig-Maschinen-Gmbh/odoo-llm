@@ -1,3 +1,43 @@
+18.0.1.5.11 (2026-12-01)
+------------------------
+
+* [FIX] **Oversized embedding inputs no longer block a collection** (KOENIG,
+  U39). On intranettest the "Koenig Attachments" collection (id 3) failed batch
+  23 every 2 h since at least 2026-11-22: HTTP 400 "maximum context length is
+  32768 tokens". The batch held two 22,058-character chunks of a scanned
+  manual made of Private Use Area glyphs (three UTF-8 bytes each). Because
+  chunks were batched in ``sequence, id`` order across resources, all 31
+  resources of the group stayed ``chunked``, and their 1,518 good chunks were
+  embedded again on every run.
+
+  * ``embed_resources`` batches chunks per resource
+    (``resource_id, sequence, id``).
+  * A chunk above the embedding input limit is replaced by pieces that fit
+    before it is sent (``_split_oversized_chunks``). The limit is counted in
+    UTF-8 bytes, which bound byte-level BPE tokens. It is set by the system
+    parameter ``llm_knowledge.embedding_max_input_tokens`` (default 8,192,
+    minus a 64-token margin), and the split is noted on the resource.
+  * When the model refuses a batch as input (HTTP 400/413/422), the batch is
+    retried chunk by chunk. A refused chunk gets the new field
+    ``embedding_skip_reason`` and a note on its resource. It is not sent
+    again, and it no longer keeps its resource ``chunked``. A refusal of
+    every input (misconfiguration) or a provider outage still leaves the
+    resources ``chunked`` for the next run.
+  * The default and structured chunkers cut a "sentence" above the chunk size
+    (no ``.!?``) into pieces. Before, it became one chunk of any length
+    (up to 320,096 bytes on intranettest).
+
+* [FIX] **The collection's Chunks list opens fast** (KOENIG, U38). The chunk
+  list view sorted by ``sequence, id``, the default of its handle widget.
+  That order has no index, so the 80 rows of "Koenig Attachments" made
+  PostgreSQL sort all 6.17M chunks: 7.3 s by EXPLAIN ANALYZE; the evaluator
+  measured 13.1 s cold and 6.5 s warm in the browser. The list now defaults
+  to ``resource_id, sequence, id``, which the ``resource_id`` index serves
+  (13 ms for the same query). Each resource's chunks stay together, and drag
+  resequencing is off in that order.
+
+* German strings of the above.
+
 18.0.1.5.10 (2026-11-30)
 ------------------------
 
