@@ -1,3 +1,30 @@
+18.0.1.5.12 (2026-12-01)
+------------------------
+
+* [FIX] **The collection's Chunks list opens fast — rework of the U38 fix
+  of 18.0.1.5.11** (KOENIG, U38). The default order ``resource_id, sequence,
+  id`` of 18.0.1.5.11 did not reach the index: the ORM orders a many2one by
+  the comodel's ``_order`` (llm.resource: ``id desc``), so the query still
+  joined ``llm_resource`` and sorted every chunk of the collection (14.8 s
+  for "Koenig Attachments" on intranettest, 13-15 s in the browser). The
+  18.0.1.5.11 test only checked the arch text, and the EXPLAIN of that
+  release measured the raw column order instead of the ORM's query.
+
+  * The list defaults to ``resource_id.id desc, sequence, id``. An
+    ``x_id.id`` term orders by the column itself (OCB ``models.py``
+    ``_order_field_to_sql``; same pattern in ``sale_service``). The rows show
+    the resources in their own order (newest first), each with its chunks in
+    sequence.
+  * Same ``web_search_read`` call as the browser (probe on intranettest,
+    collection 3, 80 rows, count limit 10,001): 13.49 s → 1.04 s in total.
+    The page query took 12.73 s and now takes 0.12 s; most of the remaining
+    second is the record count.
+  * The test runs the client's ``web_search_read`` with the view's
+    default_order and checks the generated SQL: the query orders by the chunk's
+    ``resource_id`` column and has no join on ``llm_resource``.
+  * Clicking the "Resource" column header still sorts by the resource's
+    order, which is slow on a large collection.
+
 18.0.1.5.11 (2026-12-01)
 ------------------------
 
