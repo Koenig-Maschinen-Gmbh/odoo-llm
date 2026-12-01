@@ -52,6 +52,16 @@ class LLMKnowledgeChunk(models.Model):
         default={},
         help="Additional metadata for this chunk",
     )
+    # KOENIG fork (U39): set when the embedding model rejected this chunk's
+    # text (HTTP 400/413/422) while its batch neighbours embedded. A skipped
+    # chunk is not sent again and does not keep its resource ``chunked``;
+    # re-chunking the resource creates new chunks without it.
+    embedding_skip_reason = fields.Text(
+        string="Embedding Skipped",
+        readonly=True,
+        copy=False,
+        help="Why the embedding model refused this chunk; it has no vector.",
+    )
     # Related field to resource collections
     collection_ids = fields.Many2many(
         "llm.knowledge.collection",
@@ -128,7 +138,9 @@ class LLMKnowledgeChunk(models.Model):
         """KOENIG fork (U4): new chunks are added to the stored chunk count of
         their resource's collections (one UPDATE per create batch)."""
         chunks = super().create(vals_list)
-        self.env["llm.knowledge.collection"]._shift_chunk_counts(Counter(c.resource_id.id for c in chunks))
+        self.env["llm.knowledge.collection"]._shift_chunk_counts(
+            Counter(c.resource_id.id for c in chunks)
+        )
         return chunks
 
     def write(self, vals):
@@ -174,7 +186,9 @@ class LLMKnowledgeChunk(models.Model):
 
         # Proceed with standard deletion
         result = super().unlink()
-        self.env["llm.knowledge.collection"]._shift_chunk_counts({rid: -n for rid, n in removed.items()})
+        self.env["llm.knowledge.collection"]._shift_chunk_counts(
+            {rid: -n for rid, n in removed.items()}
+        )
         return result
 
     def _has_vector_search(self, domain, vector_search_term=None, query_vector=None):
@@ -275,7 +289,9 @@ class LLMKnowledgeChunk(models.Model):
         # bounded like OCB's LRU(256) there — a cron cursor survives its
         # commits (9-pass LK-03, 2026-11-30).
         # Failures are not cached.
-        vector_cache = self.env.cr.cache.setdefault("llm_knowledge_query_vectors", LRU(64))
+        vector_cache = self.env.cr.cache.setdefault(
+            "llm_knowledge_query_vectors", LRU(64)
+        )
         term = vector_search_term.strip()
         for model in embedding_models:
             cache_key = (model.id, term)
@@ -283,13 +299,17 @@ class LLMKnowledgeChunk(models.Model):
                 model_vector_map[model.id] = vector_cache[cache_key]
                 continue
             try:
-                model_vector_map[model.id] = vector_cache[cache_key] = model.embedding(term)[0]
+                model_vector_map[model.id] = vector_cache[cache_key] = model.embedding(
+                    term
+                )[0]
             except Exception as exc:
                 failed.append(
                     {
                         "model_id": model.id,
                         "model_name": model.name or model.model or str(model.id),
-                        "provider_id": model.provider_id.id if model.provider_id else False,
+                        "provider_id": model.provider_id.id
+                        if model.provider_id
+                        else False,
                         "error": str(exc) or type(exc).__name__,
                     }
                 )
@@ -302,8 +322,9 @@ class LLMKnowledgeChunk(models.Model):
                 )
                 # Remove collections using this failed model
                 collections = collections.filtered(
-                    lambda c, failed_model_id=model.id: c.embedding_model_id.id
-                    != failed_model_id
+                    lambda c, failed_model_id=model.id: (
+                        c.embedding_model_id.id != failed_model_id
+                    )
                 )
 
         if failed:
@@ -423,8 +444,10 @@ class LLMKnowledgeChunk(models.Model):
             vector_search_term=vector_search_term,
             model_vector_map=model_vector_map,
             search_args=search_args,
-            min_similarity=query_min_similarity or self.env.context.get("search_min_similarity", 0.5),
-            query_operator=query_operator or self.env.context.get("search_vector_operator", "<=>"),
+            min_similarity=query_min_similarity
+            or self.env.context.get("search_min_similarity", 0.5),
+            query_operator=query_operator
+            or self.env.context.get("search_vector_operator", "<=>"),
             offset=offset,
             limit=limit,
             count=count,

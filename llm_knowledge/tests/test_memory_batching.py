@@ -516,6 +516,22 @@ class TestCollectionMemoryBatching(TransactionCase):
         form = Collection.get_view(view_type="form")["arch"]
         self.assertIn('name="chunk_count"', form)
 
+    def test_chunk_drill_down_is_ordered_by_the_resource_index(self):
+        """U38 (2026-12-01): the collection's Chunks button opened a list sorted
+        "sequence, id" (the handle widget's default) — no index, so PostgreSQL
+        sorted every chunk of the collection: 7.3 s for 80 rows of the 6.17M in
+        "Koenig Attachments" (EXPLAIN ANALYZE on intranettest). The list now
+        defaults to "resource_id, sequence, id", served by the resource_id
+        index (13 ms for the same query)."""
+        action = self.collection.action_view_chunks()
+        self.assertEqual(
+            action["domain"], [("collection_ids", "=", self.collection.id)]
+        )
+        arch = self.Chunk.get_view(view_type="list")["arch"]
+        self.assertIn('default_order="resource_id, sequence, id"', arch)
+        # The order's first key must be an indexed column.
+        self.assertTrue(self.Chunk._fields["resource_id"].index)
+
     def test_resource_side_removal_is_grouped_by_collection(self):
         """J1-8 (2026-11-30): taking three resources out of a collection from
         the resource side hands them to the collection in ONE call (was one

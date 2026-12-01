@@ -5,7 +5,13 @@
         <field name="name">llm.knowledge.chunk.tree</field>
         <field name="model">llm.knowledge.chunk</field>
         <field name="arch" type="xml">
-            <list>
+            <!-- KOENIG fork (U38): without default_order the handle widget
+                 sorts the list by "sequence, id", which has no index: the
+                 collection's Chunks button sorted all 6.17M chunks of
+                 "Koenig Attachments" (7.3 s for 80 rows on intranettest).
+                 "resource_id, sequence, id" walks the resource_id index (13 ms)
+                 and keeps each resource's chunks together. -->
+            <list default_order="resource_id, sequence, id">
                 <field name="name" />
                 <field name="resource_id" />
                 <field name="sequence" widget="handle" />

@@ -10,7 +10,11 @@ from odoo.tools.safe_eval import datetime as safe_datetime
 from odoo.tools.safe_eval import safe_eval
 from odoo.tools.safe_eval import time as safe_time
 
-from .llm_resource_chunker import DEFAULT_CHUNK_OVERLAP, DEFAULT_CHUNK_SIZE
+from .llm_resource_chunker import (
+    DEFAULT_CHUNK_OVERLAP,
+    DEFAULT_CHUNK_SIZE,
+    split_text_by_bytes,
+)
 
 _logger = logging.getLogger(__name__)
 
@@ -21,6 +25,18 @@ _logger = logging.getLogger(__name__)
 RESOURCE_BATCH = 1000
 # Chunks per embedding group (as koenig_ai_attachments.EMBED_GROUP_CHUNKS).
 EMBED_GROUP_CHUNKS = 1500
+
+# KOENIG fork (U39): input limit of the embedding model in tokens. A chunk whose
+# UTF-8 size is above the limit minus the margin is split before it is sent (a
+# byte-level BPE token covers at least one byte, so bytes bound tokens). The
+# default is the common floor of embedding models (OpenAI 8,191); raise it per
+# database with the system parameter for models with a larger window.
+EMBED_MAX_INPUT_PARAM = "llm_knowledge.embedding_max_input_tokens"
+DEFAULT_EMBED_MAX_INPUT_TOKENS = 8192
+# Room for the special and instruction tokens the endpoint adds.
+EMBED_LIMIT_MARGIN_TOKENS = 64
+# HTTP statuses that mean "this input is refused" (not an outage).
+EMBED_INPUT_ERROR_STATUSES = frozenset({400, 413, 422})
 
 
 class LLMKnowledgeCollection(models.Model):
@@ -708,6 +724,16 @@ class LLMKnowledgeCollection(models.Model):
         materialised every chunk of the collection (6.17M in collection 3 on
         intranettest). Resources are marked ready per group (and committed, as
         every batch already was) and the cache is released after each group.
+
+        KOENIG fork (U39): chunks are batched per resource (``resource_id,
+        sequence``) instead of the chunk order ``sequence, id``, which put the
+        same-sequence chunks of every resource of the group into one batch; a
+        chunk above the model's input limit is split before it is sent
+        (``_split_oversized_chunks``); a batch the model refuses as input is
+        retried chunk by chunk and the refused chunks are skipped with a
+        recorded reason (``_embed_refused_batch_per_chunk``). Before, one
+        oversized chunk kept 31 resources ``chunked`` and their 1,518 good
+        chunks were embedded again every 2 h (intranettest, collection 3).
         """
         Chunk = self.env["llm.knowledge.chunk"]
         # KOENIG fork (LLM-P5): one result per collection — the ``return``
@@ -751,70 +777,43 @@ class LLMKnowledgeCollection(models.Model):
                 f"Collection '{collection.name}': Starting embedding for {total_chunks} chunks from {total_resources} resources."
             )
 
+            max_bytes = collection._embedding_max_input_bytes()
             processed_chunks_count = 0
             ready_count = 0
             batch_num = 0
             chunk_index = 0
             for page_ids in collection._resource_id_pages(condition):
                 for group_ids in collection._embed_group_ids(page_ids):
-                    chunks = Chunk.search([("resource_id", "in", group_ids)])
+                    chunks = Chunk.search(
+                        [("resource_id", "in", group_ids)],
+                        order="resource_id, sequence, id",
+                    )
+                    chunks = collection._split_oversized_chunks(chunks, max_bytes)
                     # Map resource ID to the set of its chunk IDs we intend to process
                     resource_target_chunks = defaultdict(set)
                     for chunk in chunks:
                         resource_target_chunks[chunk.resource_id.id].add(chunk.id)
-                    successfully_processed_chunk_ids = set()
+                    # KOENIG fork (U39): chunks skipped by an earlier run are
+                    # not sent again and do not keep their resource chunked.
+                    skipped = chunks.filtered("embedding_skip_reason")
+                    successfully_processed_chunk_ids = set(skipped.ids)
+                    to_send = chunks - skipped
 
-                    for i in range(0, len(chunks), batch_size):
-                        batch = chunks[i : i + batch_size]
+                    for i in range(0, len(to_send), batch_size):
+                        batch = to_send[i : i + batch_size]
                         batch_start_index = chunk_index
                         batch_end_index = chunk_index + len(batch) - 1
                         chunk_index += len(batch)
                         _logger.info(
                             f"Processing batch {batch_num + 1} (chunks {batch_start_index}-{batch_end_index} of {total_chunks})..."
                         )
-
-                        # Prepare chunked data for the store
-                        texts = []
-                        metadata_list = []
-                        chunk_ids_in_batch = []  # IDs for this specific batch
-                        resource_ids_in_batch = set()  # Resources touched in this batch
-
-                        for chunk in batch:
-                            texts.append(chunk.content)
-                            metadata = {
-                                "resource_id": chunk.resource_id.id,
-                                "resource_name": chunk.resource_id.name,
-                                "chunk_id": chunk.id,
-                                "sequence": chunk.sequence,
-                            }
-                            # Add custom metadata if present
-                            if chunk.metadata:
-                                metadata.update(chunk.metadata)
-
-                            metadata_list.append(metadata)
-                            chunk_ids_in_batch.append(chunk.id)
-                            resource_ids_in_batch.add(chunk.resource_id.id)
+                        resource_ids_in_batch = set(batch.resource_id.ids)
 
                         try:
-                            # KOENIG fork (LLM-P4): a savepoint, so a database
-                            # error in the store insert (pgvector writes on this
-                            # cursor) rolls back only this batch — without it the
-                            # error message below and every later batch failed
-                            # with InFailedSqlTransaction.
-                            with self.env.cr.savepoint():
-                                # Generate embeddings using the collection's embedding model
-                                embeddings = collection.embedding_model_id.embedding(
-                                    texts
-                                )
-                                # Insert vectors into the store
-                                collection.insert_vectors(
-                                    vectors=embeddings,
-                                    metadata=metadata_list,
-                                    ids=chunk_ids_in_batch,
-                                )
+                            collection._embed_chunk_batch(batch)
 
                             # Mark chunks in this batch as successfully processed
-                            successfully_processed_chunk_ids.update(chunk_ids_in_batch)
+                            successfully_processed_chunk_ids.update(batch.ids)
                             processed_chunks_count += len(batch)
 
                             _logger.info(
@@ -823,6 +822,21 @@ class LLMKnowledgeCollection(models.Model):
                             # Commit transaction after each successful batch
                             self.env.cr.commit()
                         except Exception as e:
+                            per_chunk = None
+                            if collection._is_embedding_input_error(e):
+                                per_chunk = collection._embed_refused_batch_per_chunk(
+                                    batch
+                                )
+                            if per_chunk:
+                                embedded, refused = per_chunk
+                                successfully_processed_chunk_ids.update(embedded.ids)
+                                successfully_processed_chunk_ids.update(refused.ids)
+                                processed_chunks_count += len(embedded)
+                                # pylint: disable=invalid-commit
+                                # Same contract as the per-batch commit above.
+                                self.env.cr.commit()
+                                batch_num += 1
+                                continue
                             # Format resource IDs for the message
                             resource_ids_str = ", ".join(
                                 map(str, sorted(list(resource_ids_in_batch)))
@@ -871,6 +885,157 @@ class LLMKnowledgeCollection(models.Model):
                 )
             )
         return self._merge_embedding_results(results)
+
+    def _embed_chunk_batch(self, chunks):
+        """Embed ``chunks`` and insert their vectors (one model call).
+
+        KOENIG fork (LLM-P4): inside a savepoint, so a database error in the
+        store insert (pgvector writes on this cursor) rolls back only this
+        batch — without it the error message and every later batch failed with
+        InFailedSqlTransaction. Raises what the model or the store raised.
+        """
+        self.ensure_one()
+        texts = []
+        metadata_list = []
+        for chunk in chunks:
+            texts.append(chunk.content)
+            metadata = {
+                "resource_id": chunk.resource_id.id,
+                "resource_name": chunk.resource_id.name,
+                "chunk_id": chunk.id,
+                "sequence": chunk.sequence,
+            }
+            # Add custom metadata if present
+            if chunk.metadata:
+                metadata.update(chunk.metadata)
+            metadata_list.append(metadata)
+        with self.env.cr.savepoint():
+            embeddings = self.embedding_model_id.embedding(texts)
+            self.insert_vectors(
+                vectors=embeddings, metadata=metadata_list, ids=chunks.ids
+            )
+
+    def _embedding_max_input_bytes(self):
+        """UTF-8 bytes a chunk may have to be sent to the embedding model
+        (KOENIG fork, U39): system parameter ``EMBED_MAX_INPUT_PARAM`` (tokens,
+        default ``DEFAULT_EMBED_MAX_INPUT_TOKENS``) minus the margin."""
+        value = self.env["ir.config_parameter"].sudo().get_param(EMBED_MAX_INPUT_PARAM)
+        try:
+            tokens = int(value) if value else DEFAULT_EMBED_MAX_INPUT_TOKENS
+        except ValueError:
+            _logger.warning(
+                "%s=%r is not a number; using %s",
+                EMBED_MAX_INPUT_PARAM,
+                value,
+                DEFAULT_EMBED_MAX_INPUT_TOKENS,
+            )
+            tokens = DEFAULT_EMBED_MAX_INPUT_TOKENS
+        return max(tokens - EMBED_LIMIT_MARGIN_TOKENS, 64)
+
+    def _split_oversized_chunks(self, chunks, max_bytes):
+        """Replace every chunk above ``max_bytes`` UTF-8 bytes by pieces that
+        fit (KOENIG fork, U39). The pieces are new chunks with the same
+        sequence, created in text order; the oversized chunk is unlinked, which
+        removes its vectors from every collection of its resource and keeps the
+        stored chunk counts current. Returns the chunks of the same resources
+        re-read in ``resource_id, sequence, id`` order when something was split,
+        else ``chunks``."""
+        oversized = chunks.filtered(lambda c: len(c.content.encode()) > max_bytes)
+        if not oversized:
+            return chunks
+        Chunk = self.env["llm.knowledge.chunk"]
+        for chunk in oversized:
+            pieces = split_text_by_bytes(chunk.content, max_bytes)
+            Chunk.create(
+                [
+                    {
+                        "resource_id": chunk.resource_id.id,
+                        "sequence": chunk.sequence,
+                        "content": piece,
+                        "metadata": dict(chunk.metadata or {}),
+                    }
+                    for piece in pieces
+                ]
+            )
+            chunk.resource_id._post_styled_message(
+                _(
+                    "Chunk %(sequence)s had %(size)s bytes, above the embedding "
+                    "input limit of %(limit)s bytes; it was split into %(count)s "
+                    "chunks.",
+                    sequence=chunk.sequence,
+                    size=len(chunk.content.encode()),
+                    limit=max_bytes,
+                    count=len(pieces),
+                ),
+                message_type="info",
+            )
+        resource_ids = chunks.resource_id.ids
+        oversized.unlink()
+        return Chunk.search(
+            [("resource_id", "in", resource_ids)],
+            order="resource_id, sequence, id",
+        )
+
+    @api.model
+    def _is_embedding_input_error(self, error):
+        """True when ``error`` is the model refusing the input (HTTP 400, 413,
+        422 — ``openai.BadRequestError`` and kin carry ``status_code``), not
+        an outage or a budget stop (KOENIG fork, U39)."""
+        return getattr(error, "status_code", None) in EMBED_INPUT_ERROR_STATUSES
+
+    def _embed_refused_batch_per_chunk(self, batch):
+        """Embed a refused ``batch`` chunk by chunk (KOENIG fork, U39).
+
+        Returns ``(embedded, refused)`` when at least one chunk embedded: the
+        refused chunks get ``embedding_skip_reason`` and a message on their
+        resource. Returns ``None`` when nothing embedded — a refusal of every
+        input (wrong model name, misconfiguration) is no fault of one input, so
+        no chunk is skipped and the resources stay ``chunked``. A chunk that
+        fails with another error (outage) is neither: its resource stays
+        ``chunked`` and the next run retries it.
+        """
+        self.ensure_one()
+        if len(batch) < 2:
+            return None
+        Chunk = self.env["llm.knowledge.chunk"]
+        embedded = Chunk
+        refused = []
+        for chunk in batch:
+            try:
+                self._embed_chunk_batch(chunk)
+            except Exception as e:  # noqa: BLE001 — sorted below, never swallowed silently
+                if self._is_embedding_input_error(e):
+                    refused.append((chunk, str(e)))
+                else:
+                    _logger.warning(
+                        "Chunk %s: embedding failed (%s); retried next run",
+                        chunk.id,
+                        e,
+                    )
+                continue
+            embedded |= chunk
+        if not embedded:
+            return None
+        refused_chunks = Chunk
+        for chunk, reason in refused:
+            chunk.embedding_skip_reason = reason
+            refused_chunks |= chunk
+            _logger.warning(
+                "Chunk %s of resource %s refused by the embedding model; skipped: %s",
+                chunk.id,
+                chunk.resource_id.id,
+                reason,
+            )
+            chunk.resource_id._post_styled_message(
+                _(
+                    "Chunk %(sequence)s was refused by the embedding model and is "
+                    "skipped (it has no vector): %(reason)s",
+                    sequence=chunk.sequence,
+                    reason=reason,
+                ),
+                message_type="warning",
+            )
+        return embedded, refused_chunks
 
     @api.model
     def _merge_embedding_results(self, results):

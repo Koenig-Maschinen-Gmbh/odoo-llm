@@ -25,6 +25,51 @@ _CONTEXTUAL_PROMPT = (
 )
 
 
+def _cut_point(window):
+    """Length of ``window`` to keep: up to its last line break or space when
+    that lies in the second half (a word boundary), else the whole window."""
+    pos = max(window.rfind("\n"), window.rfind(" "))
+    return pos + 1 if pos >= len(window) // 2 else len(window)
+
+
+def split_text_by_chars(text, max_chars):
+    """Split ``text`` into pieces of at most ``max_chars`` characters,
+    preferring word boundaries. ``"".join(pieces) == text``.
+
+    KOENIG fork (U39): the chunkers kept a "sentence" without ``.!?`` whole
+    — 22,058 characters in a scanned manual on intranettest — and the embedding
+    model refused the batch (32,768-token window)."""
+    max_chars = max(int(max_chars), 1)
+    pieces = []
+    while len(text) > max_chars:
+        cut = _cut_point(text[:max_chars])
+        pieces.append(text[:cut])
+        text = text[cut:]
+    if text:
+        pieces.append(text)
+    return pieces
+
+
+def split_text_by_bytes(text, max_bytes):
+    """Split ``text`` into pieces of at most ``max_bytes`` UTF-8 bytes, cut on
+    character (and preferably word) boundaries. ``"".join(pieces) == text``.
+
+    A byte-level BPE token covers at least one byte, so a piece of N bytes is at
+    most N tokens (KOENIG fork, U39)."""
+    max_bytes = max(int(max_bytes), 4)
+    pieces = []
+    while len(text.encode()) > max_bytes:
+        # Longest character prefix within max_bytes ("ignore" drops a cut
+        # multi-byte character at the end).
+        window = text.encode()[:max_bytes].decode("utf-8", "ignore")
+        cut = _cut_point(window)
+        pieces.append(text[:cut])
+        text = text[cut:]
+    if text:
+        pieces.append(text)
+    return pieces
+
+
 class LLMKnowledgeChunker(models.Model):
     _inherit = "llm.resource"
 
@@ -164,6 +209,15 @@ class LLMKnowledgeChunker(models.Model):
         # Split content into sentences (simple regex-based approach)
         # Note: for a more sophisticated approach, consider using a NLP library
         sentences = re.split(r"(?<=[.!?])\s+", self.content)
+        # KOENIG fork (U39): a "sentence" above the chunk size (no ``.!?`` —
+        # tables, scanned symbol-font text) is cut into chunk-size pieces;
+        # before, it became one chunk of any length (22,058 characters on
+        # intranettest) that the embedding model refused.
+        sentences = [
+            piece
+            for sentence in sentences
+            for piece in split_text_by_chars(sentence, chunk_size * 4)
+        ]
 
         # Function to estimate token count (approximation)
         def estimate_tokens(text):
@@ -327,8 +381,21 @@ class LLMKnowledgeChunker(models.Model):
 
     @classmethod
     def _split_oversized_block_struct(cls, block, max_tokens):
-        """Split a single block that exceeds max_tokens into sentence groups."""
-        sentences = re.split(r"(?<=[.!?])\s+", block)
+        """Split a single block that exceeds max_tokens into sentence groups.
+
+        KOENIG fork (U39): a sentence that alone exceeds ``max_tokens`` is cut
+        into pieces that fit; it stayed whole before (intranettest holds
+        structured chunks of up to 319,956 bytes)."""
+        sentences = []
+        for sent in re.split(r"(?<=[.!?])\s+", block):
+            pieces = [sent]
+            max_chars = max_tokens * 4
+            while any(cls._estimate_tokens_struct(p) > max_tokens for p in pieces):
+                if max_chars <= 1:
+                    break
+                pieces = split_text_by_chars(sent, max_chars)
+                max_chars //= 2
+            sentences.extend(pieces)
         out = []
         cur = []
         cur_tok = 0

@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 18.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 20:39+0000\n"
+"POT-Creation-Date: 2026-12-01 01:44+0000\n"
 "PO-Revision-Date: 2026-11-05 08:38+0000\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -50,8 +50,10 @@ msgstr "<code>{index}</code> - Ressourcen-Index"
 
 #. module: llm_knowledge
 #: model_terms:ir.ui.view,arch_db:llm_knowledge.view_create_rag_resource_wizard_form
-msgid "<code>{model_name}</code> - Model description (e.g., \"Product Template\")"
-msgstr "<code>{model_name}</code> - Modellbeschreibung (z. B. \"Produktvorlage\")"
+msgid ""
+"<code>{model_name}</code> - Model description (e.g., \"Product Template\")"
+msgstr ""
+"<code>{model_name}</code> - Modellbeschreibung (z. B. \"Produktvorlage\")"
 
 #. module: llm_knowledge
 #: model_terms:ir.ui.view,arch_db:llm_knowledge.view_create_rag_resource_wizard_form
@@ -61,8 +63,10 @@ msgstr "<code>{record_name}</code> - Name des Datensatzes"
 #. module: llm_knowledge
 #: model_terms:ir.ui.view,arch_db:llm_knowledge.view_create_rag_resource_wizard_form
 #: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_upload_resource_wizard_form
-msgid "<i class=\"fa fa-check-circle\" title=\"Success\" aria-label=\"Success\"/>"
-msgstr "<i class=\"fa fa-check-circle\" title=\"Success\" aria-label=\"Success\"/>"
+msgid ""
+"<i class=\"fa fa-check-circle\" title=\"Success\" aria-label=\"Success\"/>"
+msgstr ""
+"<i class=\"fa fa-check-circle\" title=\"Success\" aria-label=\"Success\"/>"
 
 #. module: llm_knowledge
 #: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_resource_kanban
@@ -83,8 +87,8 @@ msgstr "<strong>Verfügbare Platzhalter für Ressourcenname:</strong>"
 #. module: llm_knowledge
 #: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_knowledge_collection_form
 msgid ""
-"<strong>Domain filters are used to automatically create RAG "
-"resources</strong>"
+"<strong>Domain filters are used to automatically create RAG resources</"
+"strong>"
 msgstr ""
 "<strong>Domain-Filter werden verwendet, um automatisch RAG-Ressourcen zu "
 "erstellen</strong>"
@@ -204,14 +208,34 @@ msgid ""
 "Can not store binary data in field %s for model %s from URL: %s (original: "
 "%s)"
 msgstr ""
-"Binärdaten können nicht im Feld %s des Modells %s von der URL %s gespeichert"
-" werden (Original: %s)"
+"Binärdaten können nicht im Feld %s des Modells %s von der URL %s gespeichert "
+"werden (Original: %s)"
 
 #. module: llm_knowledge
 #: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_resource_form
 #: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_resource_kanban
 msgid "Chunk"
 msgstr "Chunk"
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_knowledge_collection.py:0
+msgid ""
+"Chunk %(sequence)s had %(size)s bytes, above the embedding input limit of "
+"%(limit)s bytes; it was split into %(count)s chunks."
+msgstr ""
+"Chunk %(sequence)s hatte %(size)s Bytes und lag über der Eingabegrenze des "
+"Einbettungsmodells von %(limit)s Bytes; er wurde in %(count)s Chunks geteilt."
+
+#. module: llm_knowledge
+#. odoo-python
+#: code:addons/llm_knowledge/models/llm_knowledge_collection.py:0
+msgid ""
+"Chunk %(sequence)s was refused by the embedding model and is skipped (it has "
+"no vector): %(reason)s"
+msgstr ""
+"Chunk %(sequence)s wurde vom Einbettungsmodell abgelehnt und wird übersprungen "
+"(er hat keinen Vektor): %(reason)s"
 
 #. module: llm_knowledge
 #: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_collection__chunk_count
@@ -316,8 +340,8 @@ msgid ""
 "Collections group resources that share the same embedding model for RAG "
 "processing."
 msgstr ""
-"Sammlungen gruppieren Ressourcen, die dasselbe Einbettungsmodell für die "
-"RAG-Verarbeitung verwenden."
+"Sammlungen gruppieren Ressourcen, die dasselbe Einbettungsmodell für die RAG-"
+"Verarbeitung verwenden."
 
 #. module: llm_knowledge
 #: model:ir.model.fields.selection,name:llm_knowledge.selection__llm_create_rag_resource_wizard__state__confirm
@@ -434,8 +458,7 @@ msgstr "Standard-Parser"
 #. module: llm_knowledge
 #: model:ir.model.fields,help:llm_knowledge.field_llm_knowledge_collection__default_chunker
 msgid "Default chunker to use for resources in this collection"
-msgstr ""
-"Standard-Chunker, der für Ressourcen in dieser Sammlung verwendet wird"
+msgstr "Standard-Chunker, der für Ressourcen in dieser Sammlung verwendet wird"
 
 #. module: llm_knowledge
 #: model:ir.model.fields,help:llm_knowledge.field_llm_knowledge_collection__default_chunk_overlap
@@ -594,6 +617,11 @@ msgid "Embedding Model"
 msgstr "Einbettungsmodell"
 
 #. module: llm_knowledge
+#: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_chunk__embedding_skip_reason
+msgid "Embedding Skipped"
+msgstr "Einbettung übersprungen"
+
+#. module: llm_knowledge
 #. odoo-python
 #: code:addons/llm_knowledge/models/llm_knowledge_collection.py:0
 msgid "Embedding model changed. Reset {count} resources for re-embedding."
@@ -604,11 +632,11 @@ msgstr ""
 #. module: llm_knowledge
 #: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_upload_resource_wizard_form
 msgid ""
-"Enter one URL per line https://example.com/document1.pdf "
-"https://example.com/document2.html"
+"Enter one URL per line https://example.com/document1.pdf https://example.com/"
+"document2.html"
 msgstr ""
-"Geben Sie pro Zeile eine URL ein https://example.com/document1.pdf "
-"https://example.com/document2.html"
+"Geben Sie pro Zeile eine URL ein https://example.com/document1.pdf https://"
+"example.com/document2.html"
 
 #. module: llm_knowledge
 #. odoo-python
@@ -831,8 +859,8 @@ msgstr "Wissenssammlung für RAG"
 #. module: llm_knowledge
 #: model_terms:ir.actions.act_window,help:llm_knowledge.action_llm_knowledge_chunk
 msgid ""
-"Knowledge chunks are segments of resources used for RAG (Retrieval Augmented"
-" Generation)."
+"Knowledge chunks are segments of resources used for RAG (Retrieval Augmented "
+"Generation)."
 msgstr ""
 "Wissens-Chunks sind Abschnitte von Ressourcen, die für RAG (Retrieval "
 "Augmented Generation) verwendet werden."
@@ -1112,8 +1140,8 @@ msgid ""
 "Number of chunks of the resources in this collection. Kept current when "
 "chunks or memberships change; recounted weekly."
 msgstr ""
-"Anzahl der Chunks der Ressourcen in dieser Sammlung. Wird bei jeder Änderung"
-" von Chunks oder Zugehörigkeiten aktualisiert und wöchentlich neu gezählt."
+"Anzahl der Chunks der Ressourcen in dieser Sammlung. Wird bei jeder Änderung "
+"von Chunks oder Zugehörigkeiten aktualisiert und wöchentlich neu gezählt."
 
 #. module: llm_knowledge
 #: model:ir.model.fields,field_description:llm_knowledge.field_llm_knowledge_collection__message_has_error_counter
@@ -1213,8 +1241,8 @@ msgid ""
 "Processed %d chunks, but no resources were fully completed due to errors in "
 "some batches."
 msgstr ""
-"Es wurden %d Chunks verarbeitet, aber wegen Fehlern in einigen Batches wurde"
-" keine Ressource vollständig abgeschlossen."
+"Es wurden %d Chunks verarbeitet, aber wegen Fehlern in einigen Batches wurde "
+"keine Ressource vollständig abgeschlossen."
 
 #. module: llm_knowledge
 #. odoo-python
@@ -1330,8 +1358,7 @@ msgstr ""
 #: code:addons/llm_knowledge/models/llm_resource.py:0
 msgid "Reset to 'chunked' state after removal from all collections"
 msgstr ""
-"Nach dem Entfernen aus allen Sammlungen auf den Status 'chunked' "
-"zurücksetzen"
+"Nach dem Entfernen aus allen Sammlungen auf den Status 'chunked' zurücksetzen"
 
 #. module: llm_knowledge
 #. odoo-python
@@ -1466,8 +1493,8 @@ msgstr ""
 msgid ""
 "Store changed. Reset {count} resources for re-embedding into the new store."
 msgstr ""
-"Speicher geändert. {count} Ressourcen für das erneute Einbetten in den neuen"
-" Speicher zurückgesetzt."
+"Speicher geändert. {count} Ressourcen für das erneute Einbetten in den neuen "
+"Speicher zurückgesetzt."
 
 #. module: llm_knowledge
 #: model_terms:ir.ui.view,arch_db:llm_knowledge.view_create_rag_resource_wizard_form
@@ -1497,8 +1524,8 @@ msgid ""
 "matching domains."
 msgstr ""
 "Synchronisation abgeschlossen: %(created)s neue Ressourcen erstellt, "
-"%(linked)s vorhandene Ressourcen verknüpft, %(removed)s Ressourcen entfernt,"
-" die nicht mehr zu den Domains passen."
+"%(linked)s vorhandene Ressourcen verknüpft, %(removed)s Ressourcen entfernt, "
+"die nicht mehr zu den Domains passen."
 
 #. module: llm_knowledge
 #: model:ir.model.fields,field_description:llm_knowledge.field_llm_resource__target_chunk_size
@@ -1554,8 +1581,8 @@ msgstr ""
 #: model_terms:ir.actions.act_window,help:llm_knowledge.action_llm_knowledge_document
 msgid "These are resources used for Retrieval Augmented Generation (RAG)."
 msgstr ""
-"Dies sind Ressourcen, die für Retrieval Augmented Generation (RAG) verwendet"
-" werden."
+"Dies sind Ressourcen, die für Retrieval Augmented Generation (RAG) verwendet "
+"werden."
 
 #. module: llm_knowledge
 #: model_terms:ir.ui.view,arch_db:llm_knowledge.view_llm_knowledge_collection_form
@@ -1658,6 +1685,12 @@ msgstr "Website-Nachrichten"
 #: model:ir.model.fields,help:llm_knowledge.field_llm_resource__website_message_ids
 msgid "Website communication history"
 msgstr "Website-Kommunikationsverlauf"
+
+#. module: llm_knowledge
+#: model:ir.model.fields,help:llm_knowledge.field_llm_knowledge_chunk__embedding_skip_reason
+msgid "Why the embedding model refused this chunk; it has no vector."
+msgstr ""
+"Warum das Einbettungsmodell diesen Chunk abgelehnt hat; er hat keinen Vektor."
 
 #. module: llm_knowledge
 #: model_terms:ir.ui.view,arch_db:llm_knowledge.view_create_rag_resource_wizard_form
