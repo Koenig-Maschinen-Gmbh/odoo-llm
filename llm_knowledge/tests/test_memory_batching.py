@@ -14,12 +14,13 @@ functional result.
 
 import importlib.util
 import os
+import re
 from unittest.mock import patch
 
 from odoo.exceptions import AccessError
 from odoo.sql_db import Cursor
 from odoo.tests import TransactionCase, tagged
-from odoo.tools import mute_logger
+from odoo.tools import SQL, mute_logger
 
 from odoo.addons.llm_knowledge.models import llm_knowledge_collection as coll_module
 
@@ -519,16 +520,49 @@ class TestCollectionMemoryBatching(TransactionCase):
     def test_chunk_drill_down_is_ordered_by_the_resource_index(self):
         """U38 (2026-12-01): the collection's Chunks button opened a list sorted
         "sequence, id" (the handle widget's default) — no index, so PostgreSQL
-        sorted every chunk of the collection: 7.3 s for 80 rows of the 6.17M in
-        "Koenig Attachments" (EXPLAIN ANALYZE on intranettest). The list now
-        defaults to "resource_id, sequence, id", served by the resource_id
-        index (13 ms for the same query)."""
+        sorted every chunk of the collection (13-15 s in the browser for 80 of
+        the 6.17M chunks of "Koenig Attachments" on intranettest).
+
+        The first fix ("resource_id, sequence, id") was wrong and this test
+        only checked the arch text: the ORM orders a many2one by the comodel's
+        ``_order`` (llm.resource: "id desc"), so it still joined llm_resource
+        and sorted without the index (14.8 s, same probe). The test now runs
+        the client's own call — ``web_search_read`` with the view's
+        default_order — and asserts the SQL it generates: ordered by the
+        chunk's ``resource_id`` column (index), no join on llm_resource."""
         action = self.collection.action_view_chunks()
         self.assertEqual(
             action["domain"], [("collection_ids", "=", self.collection.id)]
         )
         arch = self.Chunk.get_view(view_type="list")["arch"]
-        self.assertIn('default_order="resource_id, sequence, id"', arch)
+        orders = re.findall(r'default_order="([^"]*)"', arch)
+        self.assertEqual(len(orders), 1, "the chunk list sets a default_order")
+        spec = {
+            "name": {},
+            "resource_id": {"fields": {"display_name": {}}},
+            "sequence": {},
+            "collection_ids": {"fields": {"display_name": {}}},
+        }
+        queries = []
+        original = Cursor.execute
+
+        def spy(cr, query, params=None, log_exceptions=True):
+            queries.append(query.code if isinstance(query, SQL) else str(query))
+            return original(cr, query, params, log_exceptions)
+
+        with patch.object(Cursor, "execute", spy):
+            self.Chunk.web_search_read(
+                action["domain"], spec, limit=80, order=orders[0], count_limit=10001
+            )
+        page = [
+            q
+            for q in queries
+            if q.startswith('SELECT "llm_knowledge_chunk"."id"') and "ORDER BY" in q
+        ]
+        self.assertEqual(len(page), 1, queries)
+        self.assertNotIn('JOIN "llm_resource"', page[0])
+        order_by = page[0].split("ORDER BY", 1)[1]
+        self.assertRegex(order_by, r'^\s*"llm_knowledge_chunk"\."resource_id"\s+DESC')
         # The order's first key must be an indexed column.
         self.assertTrue(self.Chunk._fields["resource_id"].index)
 

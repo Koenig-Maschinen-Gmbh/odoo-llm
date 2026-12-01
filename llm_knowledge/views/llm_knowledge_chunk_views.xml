@@ -8,10 +8,14 @@
             <!-- KOENIG fork (U38): without default_order the handle widget
                  sorts the list by "sequence, id", which has no index: the
                  collection's Chunks button sorted all 6.17M chunks of
-                 "Koenig Attachments" (7.3 s for 80 rows on intranettest).
-                 "resource_id, sequence, id" walks the resource_id index (13 ms)
-                 and keeps each resource's chunks together. -->
-            <list default_order="resource_id, sequence, id">
+                 "Koenig Attachments" (13-15 s in the browser on intranettest).
+                 "resource_id.id" orders by the column itself (OCB
+                 models.py _order_field_to_sql: an "x_id.id" term does not
+                 recurse into the comodel's _order); a plain "resource_id"
+                 would join llm_resource and sort by its "id desc" without the
+                 index. "desc" keeps the resources' own order (newest first);
+                 each resource's chunks stay together in sequence. -->
+            <list default_order="resource_id.id desc, sequence, id">
                 <field name="name" />
                 <field name="resource_id" />
                 <field name="sequence" widget="handle" />
