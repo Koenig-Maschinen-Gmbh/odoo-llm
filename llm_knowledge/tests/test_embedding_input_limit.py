@@ -179,6 +179,32 @@ class TestEmbeddingInputLimit(TransactionCase):
         self.assertGreaterEqual(len(resource.chunk_ids), 2)
         self.assertTrue(all(len(c.content.encode()) <= cap for c in resource.chunk_ids))
 
+    def test_limit_comes_from_the_tokens_hook(self):
+        """U47: the token limit is the hook ``_embedding_max_input_tokens``
+        (parameter, else default); an addon that knows the embedding model's
+        input limit overrides the hook, the margin logic stays here."""
+        params = self.env["ir.config_parameter"].sudo()
+        params.set_param(LIMIT_PARAM, False)
+        self.assertEqual(
+            self.collection._embedding_max_input_tokens(),
+            coll_module.DEFAULT_EMBED_MAX_INPUT_TOKENS,
+        )
+        params.set_param(LIMIT_PARAM, "1000")
+        self.assertEqual(self.collection._embedding_max_input_tokens(), 1000)
+        params.set_param(LIMIT_PARAM, "not a number")
+        with mute_logger("odoo.addons.llm_knowledge.models.llm_knowledge_collection"):
+            self.assertEqual(
+                self.collection._embedding_max_input_tokens(),
+                coll_module.DEFAULT_EMBED_MAX_INPUT_TOKENS,
+            )
+        with patch.object(
+            type(self.collection), "_embedding_max_input_tokens", lambda self: 32768
+        ):
+            self.assertEqual(
+                self.collection._embedding_max_input_bytes(),
+                32768 - coll_module.EMBED_LIMIT_MARGIN_TOKENS,
+            )
+
     # ------------------------------------------------------------------
     # embed_resources: rejected inputs
     # ------------------------------------------------------------------

@@ -29,8 +29,9 @@ EMBED_GROUP_CHUNKS = 1500
 # KOENIG fork (U39): input limit of the embedding model in tokens. A chunk whose
 # UTF-8 size is above the limit minus the margin is split before it is sent (a
 # byte-level BPE token covers at least one byte, so bytes bound tokens). The
-# default is the common floor of embedding models (OpenAI 8,191); raise it per
-# database with the system parameter for models with a larger window.
+# default is the common floor of embedding models (OpenAI 8,191); the system
+# parameter changes it per database. Addons that know the embedding model's
+# input limit override ``_embedding_max_input_tokens`` (U47).
 EMBED_MAX_INPUT_PARAM = "llm_knowledge.embedding_max_input_tokens"
 DEFAULT_EMBED_MAX_INPUT_TOKENS = 8192
 # Room for the special and instruction tokens the endpoint adds.
@@ -915,13 +916,15 @@ class LLMKnowledgeCollection(models.Model):
                 vectors=embeddings, metadata=metadata_list, ids=chunks.ids
             )
 
-    def _embedding_max_input_bytes(self):
-        """UTF-8 bytes a chunk may have to be sent to the embedding model
-        (KOENIG fork, U39): system parameter ``EMBED_MAX_INPUT_PARAM`` (tokens,
-        default ``DEFAULT_EMBED_MAX_INPUT_TOKENS``) minus the margin."""
+    def _embedding_max_input_tokens(self):
+        """Input limit in tokens of this collection's embedding model (KOENIG
+        fork, U47). Hook: an addon that knows the model's input limit overrides
+        it (koenig_ai_core uses the model registry's context window). Here:
+        system parameter ``EMBED_MAX_INPUT_PARAM``, default
+        ``DEFAULT_EMBED_MAX_INPUT_TOKENS`` — the fallback for unknown models."""
         value = self.env["ir.config_parameter"].sudo().get_param(EMBED_MAX_INPUT_PARAM)
         try:
-            tokens = int(value) if value else DEFAULT_EMBED_MAX_INPUT_TOKENS
+            return int(value) if value else DEFAULT_EMBED_MAX_INPUT_TOKENS
         except ValueError:
             _logger.warning(
                 "%s=%r is not a number; using %s",
@@ -929,8 +932,12 @@ class LLMKnowledgeCollection(models.Model):
                 value,
                 DEFAULT_EMBED_MAX_INPUT_TOKENS,
             )
-            tokens = DEFAULT_EMBED_MAX_INPUT_TOKENS
-        return max(tokens - EMBED_LIMIT_MARGIN_TOKENS, 64)
+            return DEFAULT_EMBED_MAX_INPUT_TOKENS
+
+    def _embedding_max_input_bytes(self):
+        """UTF-8 bytes a chunk may have to be sent to the embedding model
+        (KOENIG fork, U39): ``_embedding_max_input_tokens`` minus the margin."""
+        return max(self._embedding_max_input_tokens() - EMBED_LIMIT_MARGIN_TOKENS, 64)
 
     def _split_oversized_chunks(self, chunks, max_bytes):
         """Replace every chunk above ``max_bytes`` UTF-8 bytes by pieces that

@@ -1,3 +1,19 @@
+18.0.1.5.13 (2026-12-01)
+------------------------
+
+* [IMP] **Embedding input limit per embedding model** (KOENIG, U47). The
+  token limit of ``_embedding_max_input_bytes`` (U39) comes from the new hook
+  ``_embedding_max_input_tokens``: here the system parameter
+  ``llm_knowledge.embedding_max_input_tokens``, default 8,192 as before.
+  An addon that knows the collection's embedding model's input limit
+  overrides the hook (koenig_ai_core: the model registry's context window);
+  the margin logic stays in the fork. One global limit could not serve both
+  models on intranettest: Qwen/Qwen3-VL-Embedding-8B takes 32,768 tokens,
+  openai/text-embedding-3-large 8,191.
+
+  * Test ``test_limit_comes_from_the_tokens_hook``: parameter, default and
+    non-number fallback of the hook; an overridden hook sets the byte limit.
+
 18.0.1.5.12 (2026-12-01)
 ------------------------
 
