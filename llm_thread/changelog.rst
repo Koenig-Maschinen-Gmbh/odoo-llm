@@ -1,3 +1,12 @@
+18.0.1.45.6 (2026-12-01)
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+* [FIX] ``get_context_stats`` checks that the caller may read the thread before
+  the sudo read: any internal user could ask for another user's thread and got
+  its token and context figures (personal record rule bypassed). 9-pass review
+  2026-12-01 F2; test ``test_foreign_thread_refused``.
+* [FIX] ``llm_sidebar_tick.test.js`` is eslint/prettier-clean (F1).
+
 18.0.1.45.5 (2026-11-30)
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
