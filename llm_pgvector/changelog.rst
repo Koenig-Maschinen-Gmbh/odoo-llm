@@ -31,6 +31,10 @@
   (``_pgvector_reset_resources_missing_vectors``) — self-healing for the race
   of the orphan collector with an embedding run that skipped the text as
   known (independent judge 2026-12-02).
+* Quality review (9-pass): 2026-12-02 324b0877 CHANGES REQUIRED → fixed 1fac37fe ses_dc927d1daffeaxjE6JUJD0bMbT
+  (adjudication: koenig_ai_attachments ``docs_dev/runs/ADJUDICATION_2026-12-02_c2-9pass.md``).
+* Quality review (9-pass): 2026-12-02 324b0877 CHANGES REQUESTED → fixed 1fac37fe ses_dc927b23bffeXs4NPpStWfoU2v
+  (adjudication: koenig_ai_attachments ``docs_dev/runs/ADJUDICATION_2026-12-02_c2-9pass.md``).
 * 9-pass review fixes (2026-12-02): [SECURITY] the vector operator is
   written into the SQL text and could arrive from a client context key
   (``search_vector_operator``) through sudo callers — only ``<=>`` is

@@ -10,6 +10,8 @@
   distinct text (``metadata.content_hash``) is expanded back to every chunk of
   the collection with that text, so existing callers get the same result as
   before; context ``llm_vector_distinct_texts`` returns the distinct hits.
+* Quality review (9-pass): 2026-12-02 324b0877 CHANGES REQUIRED → fixed 1fac37fe ses_dc9279678ffeIb4W3hgvdDQUlV
+  (adjudication: koenig_ai_attachments ``docs_dev/runs/ADJUDICATION_2026-12-02_c2-9pass.md``).
 * [FIX] (9-pass 2026-12-02) The expansion reads at most ``limit`` chunks per
   text from the chunk text index (one attachment text sits on 10,456 chunks on
   intranettest). Stores and expansion are asked for ``offset + limit`` rows
