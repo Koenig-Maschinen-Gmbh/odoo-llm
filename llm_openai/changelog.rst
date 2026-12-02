@@ -1,3 +1,12 @@
+18.0.1.12.0 (2026-12-02)
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+* [KOENIG][ADD] Context key ``llm_max_retries`` lowers the SDK retries of
+  ``openai_get_client`` (never raises them; combined with the request
+  deadline rule the lower value wins). Used by ``koenig_ai_core``'s provider
+  failover: a primary model with a failover target runs with 0 SDK retries —
+  the failover is the retry. Test ``tests/test_max_retries_context.py``.
+
 18.0.1.11.1 (2026-11-13)
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
