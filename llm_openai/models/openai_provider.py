@@ -89,8 +89,15 @@ class LLMProvider(models.Model):
                 transport=DeadlineTransport(transport, deadline, close_inner=False)
             )
         ctx_retries = self.env.context.get("llm_max_retries")
-        if ctx_retries is not None:
-            max_retries = max(0, min(max_retries, int(ctx_retries)))
+        # Like ``deadline_remaining``: bool and non-numeric values are ignored
+        # (False is a common way to "unset" a context key, never "0 retries").
+        if ctx_retries is not None and not isinstance(ctx_retries, bool):
+            try:
+                max_retries = max(0, min(max_retries, int(ctx_retries)))
+            except (TypeError, ValueError):
+                _logger.warning(
+                    "Ignoring invalid llm_max_retries context value %r", ctx_retries
+                )
         return base_client.with_options(
             timeout=timeout, max_retries=max_retries, **client_kwargs
         )

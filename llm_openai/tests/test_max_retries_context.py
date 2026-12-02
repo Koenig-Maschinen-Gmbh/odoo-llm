@@ -53,13 +53,30 @@ class TestOpenAIMaxRetriesContext(TransactionCase):
 
     def test_key_combined_with_deadline_takes_the_lower(self):
         # 1000 s left / 120 s timeout -> the deadline rule alone would allow 2.
-        client = self._client(now=1000.0, llm_max_retries=0, **{LLM_REQUEST_DEADLINE_KEY: 2000.0})
+        client = self._client(
+            now=1000.0, llm_max_retries=0, **{LLM_REQUEST_DEADLINE_KEY: 2000.0}
+        )
         self.assertEqual(client.max_retries, 0)
         # 250 s left -> deadline rule allows floor(250/120)-1 = 1; key 1 keeps 1.
-        client = self._client(now=1000.0, llm_max_retries=1, **{LLM_REQUEST_DEADLINE_KEY: 1250.0})
+        client = self._client(
+            now=1000.0, llm_max_retries=1, **{LLM_REQUEST_DEADLINE_KEY: 1250.0}
+        )
         self.assertEqual(client.max_retries, 1)
 
     def test_deadline_lower_than_key_wins(self):
         # 200 s left / 120 s timeout -> the deadline rule allows 0; key 1 must not raise it.
-        client = self._client(now=1000.0, llm_max_retries=1, **{LLM_REQUEST_DEADLINE_KEY: 1200.0})
+        client = self._client(
+            now=1000.0, llm_max_retries=1, **{LLM_REQUEST_DEADLINE_KEY: 1200.0}
+        )
         self.assertEqual(client.max_retries, 0)
+
+    def test_key_false_or_garbage_is_ignored(self):
+        self.assertEqual(self._client(llm_max_retries=False).max_retries, 2)
+        self.assertEqual(self._client(llm_max_retries="x").max_retries, 2)
+
+    def test_key_reaches_the_dispatched_client(self):
+        # The real chat/embedding path goes through provider.client -> _dispatch("get_client").
+        with patch("odoo.addons.llm.tools.deadline._now", return_value=1000.0):
+            self.assertEqual(
+                self.provider.with_context(llm_max_retries=0).client.max_retries, 0
+            )
