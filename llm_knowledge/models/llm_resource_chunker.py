@@ -187,6 +187,15 @@ class LLMKnowledgeChunker(models.Model):
             resources._unlock()
             raise UserError(_("Error in batch chunking: %s") % str(e)) from e
 
+    def _unlink_chunks_keeping_vectors(self):
+        """Delete the resource's chunks before a re-chunk (KOENIG fork, C2
+        A-F-I6): the new chunks usually repeat most of the old texts, so the
+        vector store keeps their vectors instead of collecting them now and
+        embedding the same texts again. Texts that really disappeared are
+        removed by the store's daily collector (pgvector:
+        ``_cron_gc_orphan_vectors``); stores keyed by chunk id ignore the flag."""
+        self.chunk_ids.with_context(llm_vector_gc_deferred=True).unlink()
+
     def _chunk_default(self):
         """
         Default implementation for splitting document into chunks.
@@ -198,7 +207,7 @@ class LLMKnowledgeChunker(models.Model):
             raise UserError(_("No content to chunk"))
 
         # Delete existing chunks
-        self.chunk_ids.unlink()
+        self._unlink_chunks_keeping_vectors()
 
         # Get chunking parameters
         chunk_size = self.target_chunk_size
@@ -472,7 +481,7 @@ class LLMKnowledgeChunker(models.Model):
         if not self.content:
             raise UserError(_("No content to chunk"))
 
-        self.chunk_ids.unlink()
+        self._unlink_chunks_keeping_vectors()
 
         target = max(self.target_chunk_size or 0, 64)
         overlap = max(min(self.target_chunk_overlap or 0, target // 2), 0)

@@ -1,3 +1,16 @@
+18.0.1.5.2 (2026-12-02)
+-----------------------
+
+* [KOENIG][IMP] **A re-chunk keeps the vectors of unchanged texts** (rag-copy-dedup
+  scope audit S5, 9-pass A-F-I6). ``pgvector_delete_vectors`` skips the collection
+  when the context carries ``llm_vector_gc_deferred`` (set by
+  ``llm.resource._unlink_chunks_keeping_vectors``): the new chunks usually repeat
+  most old texts, which then need no new embedding call; texts that disappeared
+  are removed by the daily ``_cron_gc_orphan_vectors`` (its full anti-join took
+  334 s on intranettest's 777,630 vectors, 81 orphans). The search never returns
+  an orphan vector (EXISTS on the collection's chunks). Test
+  ``test_rechunk_keeps_vectors_of_unchanged_texts``.
+
 18.0.1.5.1 (2026-12-02)
 -----------------------
 

@@ -221,6 +221,11 @@ class LLMStorePgVector(models.Model):
         self.ensure_one()
         if ids is None:
             return False
+        if self.env.context.get("llm_vector_gc_deferred"):
+            # re-chunk (llm.resource._unlink_chunks_keeping_vectors): the new
+            # chunks reuse most texts; the daily collector removes the rest.
+            # The search never returns an orphan vector (EXISTS on the chunks).
+            return True
         collection = self.env["llm.knowledge.collection"].browse(collection_id)
         if not collection.exists() or not collection.embedding_model_id:
             return False

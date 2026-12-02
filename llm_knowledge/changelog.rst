@@ -1,3 +1,12 @@
+18.0.1.5.15 (2026-12-02)
+------------------------
+
+* [IMP] **Re-chunk keeps vectors** (KOENIG, rag-copy-dedup). The default and
+  structured chunkers delete the old chunks through
+  ``_unlink_chunks_keeping_vectors`` (context ``llm_vector_gc_deferred``); stores
+  that key vectors by text (pgvector) keep them for the new chunks, stores keyed
+  by chunk id ignore the flag.
+
 18.0.1.5.14 (2026-12-02)
 ------------------------
 

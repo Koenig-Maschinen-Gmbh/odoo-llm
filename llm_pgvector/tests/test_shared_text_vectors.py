@@ -271,6 +271,38 @@ class TestSharedTextVectors(TransactionCase):
         self.assertEqual(len(self._vectors_of("kept")), 1)
         self.assertTrue(stays.exists())
 
+    def test_rechunk_keeps_vectors_of_unchanged_texts(self):
+        """A re-chunk deletes the old chunks before it creates the new ones; the
+        vectors of texts the new chunks repeat stay, so the embedding run sends
+        nothing again (9-pass A-F-I6: they used to be collected and re-embedded).
+        A text that really disappeared is removed by the collector."""
+        resource = self._resource(self.collection, "rechunk")
+        resource.write({"content": "Unchanged first sentence.", "chunker": "default"})
+        resource._chunk_default()
+        old = resource.chunk_ids
+        self.assertEqual(old.mapped("content"), ["Unchanged first sentence."])
+        self.store.pgvector_insert_vectors(
+            self.collection.id, [_unit_vector(1)], ids=old.ids
+        )
+        vector = self._vectors_of("Unchanged first sentence.")
+
+        resource._chunk_default()  # same content: new chunk rows, same text
+        self.assertFalse(old.exists())
+        self.assertEqual(self._vectors_of("Unchanged first sentence."), vector)
+        with patch.object(type(self.model), "embedding", autospec=True) as embedding:
+            self.collection._embed_chunk_batch(resource.chunk_ids)
+        embedding.assert_not_called()
+
+        resource.write({"content": "A different sentence."})
+        resource._chunk_default()
+        self.assertEqual(
+            self._vectors_of("Unchanged first sentence."),
+            vector,
+            "kept until the collector runs; the search ignores it (no chunk)",
+        )
+        self.assertEqual(self.store._pgvector_gc_vectors(self.model.id), 1)
+        self.assertFalse(self._vectors_of("Unchanged first sentence."))
+
     def test_delete_collection_keeps_the_index_of_a_shared_model(self):
         """Another collection of the store uses the model: the model's ANN
         index stays (it used to be dropped on every collection delete)."""
