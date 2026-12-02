@@ -6,6 +6,7 @@ from collections import Counter
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 from odoo.tools.lru import LRU
+from odoo.tools.sql import create_index
 
 
 def content_hash(text):
@@ -487,6 +488,9 @@ class LLMKnowledgeChunk(models.Model):
         are; the caller then expands them itself for its access check
         (koenig_ai_core ``_ai_expand_shared_text``)."""
         distinct = self.env.context.get("llm_vector_distinct_texts")
+        # The store and the expansion are asked for offset + limit rows: the page
+        # is cut after merging the collections (9-pass LK-C2-3: page 2 was empty).
+        want = limit + offset if limit else None
         # List of tuples: (score, chunk_id)
         aggregated_results = []
 
@@ -501,22 +505,35 @@ class LLMKnowledgeChunk(models.Model):
                 continue
 
             try:
-                results = collection.search_vectors(
-                    query_vector=current_query_vector,
-                    limit=limit,
-                    filter=search_args if search_args else None,
-                    query_operator=query_operator,
-                    min_similarity=min_similarity,
-                    offset=0,
-                )
-                if not distinct:
-                    results = self._expand_text_hits(collection, results, limit)
+                # one failing collection must not abort the transaction for the
+                # others (9-pass LK-C2-2)
+                with self.env.cr.savepoint():
+                    results = collection.search_vectors(
+                        query_vector=current_query_vector,
+                        limit=want,
+                        filter=search_args if search_args else None,
+                        query_operator=query_operator,
+                        min_similarity=min_similarity,
+                        offset=0,
+                    )
+                    if not distinct:
+                        results = self._expand_text_hits(collection, results, want)
                 for result in results:
                     score = result.get("score", 0.0)
                     chunk_id = result.get("id")
                     aggregated_results.append((score, chunk_id))
             except Exception as e:
                 _logger.error(f"Error searching collection {collection.name}: {e}")
+                # visible to consumers that report degraded retrieval
+                stash = getattr(_embedding_search_errors, "value", None) or {
+                    "failed": [],
+                    "total": 0,
+                    "full_failure": False,
+                }
+                stash.setdefault("store_failed", []).append(
+                    {"collection": collection.name, "error": str(e)}
+                )
+                _embedding_search_errors.value = stash
                 continue
 
         if not aggregated_results:
@@ -533,39 +550,69 @@ class LLMKnowledgeChunk(models.Model):
         similarity_scores = dict(zip(chunk_ids, similarities))  # noqa: B905
         return self.browse(chunk_ids).with_context(similarity_scores=similarity_scores)
 
+    @staticmethod
+    def _hit_text_hash(result):
+        """``metadata.content_hash`` of a store hit (stores keyed by text), else None."""
+        return (result.get("metadata") or {}).get("content_hash")
+
     def _expand_text_hits(self, collection, results, limit):
         """Every chunk of ``collection`` carrying the text of each hit, with the
         hit's score, best hit first, at most ``limit`` rows (KOENIG fork, C2).
         Hits without ``metadata.content_hash`` (stores keyed by chunk) pass
-        through unchanged."""
-        hashes = [
-            (r.get("metadata") or {}).get("content_hash")
-            for r in results
-            if (r.get("metadata") or {}).get("content_hash")
-        ]
+        through unchanged. Each text reads at most ``limit`` chunks from the
+        chunk text index (9-pass LK-C2-1: one text can sit on > 10,000 chunks).
+
+        Chunks of resources not embedded yet are included when their text has a
+        vector: the text is identical, so it is a genuine match."""
+        hashes = list(dict.fromkeys(h for h in map(self._hit_text_hash, results) if h))
         if not hashes:
             return results
         self.flush_model(["content", "resource_id"])
         self.env.cr.execute(
             """
-            SELECT md5(c.content), c.id
-              FROM llm_knowledge_chunk c
-              JOIN llm_knowledge_resource_collection_rel rel
-                ON rel.resource_id = c.resource_id AND rel.collection_id = %s
-             WHERE md5(c.content) = ANY(%s)
-             ORDER BY c.id
+            SELECT h.text_hash, x.id
+              FROM unnest(%s::text[]) AS h(text_hash)
+             CROSS JOIN LATERAL (
+                   SELECT c.id
+                     FROM llm_knowledge_chunk c
+                     JOIN llm_knowledge_resource_collection_rel rel
+                       ON rel.resource_id = c.resource_id AND rel.collection_id = %s
+                    WHERE md5(c.content) = h.text_hash
+                    ORDER BY c.resource_id, c.id
+                    LIMIT %s
+             ) x
             """,
-            (collection.id, hashes),
+            (hashes, collection.id, limit),
         )
         chunks_by_hash = {}
         for text_hash, chunk_id in self.env.cr.fetchall():
             chunks_by_hash.setdefault(text_hash, []).append(chunk_id)
         expanded = []
         for result in results:
-            text_hash = (result.get("metadata") or {}).get("content_hash")
+            text_hash = self._hit_text_hash(result)
             ids = chunks_by_hash.get(text_hash) if text_hash else None
             for chunk_id in ids or [result["id"]]:
                 expanded.append({**result, "id": chunk_id})
                 if limit and len(expanded) >= limit:
                     return expanded
         return expanded
+
+    def init(self):
+        """Expression index on the passage key (KOENIG fork, C2; owned here since
+        9-pass R7/W5 — callers rely on it for every text lookup).
+
+        ``md5(content)`` instead of a stored column: no rewrite of the chunk
+        table (6.25 M rows on intranettest) and the key can never go stale.
+        ``md5(text)`` is IMMUTABLE, ``sha256(convert_to(...))`` is not
+        (``convert_to`` is STABLE), so only md5 can be indexed. ``resource_id``
+        rides along: lookups read a text's chunks in index order.
+        Pattern: ``odoo.tools.sql.create_index`` in ``init``, as
+        ``OCB/addons/account/models/account_move_line.py:1517``."""
+        res = super().init()
+        create_index(
+            self.env.cr,
+            "llm_knowledge_chunk_content_md5_idx",
+            self._table,
+            ["md5(content)", "resource_id"],
+        )
+        return res

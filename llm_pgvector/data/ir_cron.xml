@@ -9,6 +9,11 @@
         <field name="code">model._cron_gc_orphan_vectors()</field>
         <field name="interval_number" eval="1" />
         <field name="interval_type">days</field>
+        <!-- first run in the night, not right after the update restart (9-pass F15) -->
+        <field
+            name="nextcall"
+            eval="(DateTime.now() + timedelta(days=1)).strftime('%Y-%m-%d 02:30:00')"
+        />
         <field name="active" eval="True" />
         <field name="user_id" ref="base.user_root" />
     </record>

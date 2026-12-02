@@ -10,6 +10,17 @@
   distinct text (``metadata.content_hash``) is expanded back to every chunk of
   the collection with that text, so existing callers get the same result as
   before; context ``llm_vector_distinct_texts`` returns the distinct hits.
+* [FIX] (9-pass 2026-12-02) The expansion reads at most ``limit`` chunks per
+  text from the chunk text index (one attachment text sits on 10,456 chunks on
+  intranettest). Stores and expansion are asked for ``offset + limit`` rows
+  (page 2 of a vector search was always empty). Each collection searches in a
+  savepoint; a store failure is reported in the degradation stash
+  (``store_failed``) instead of aborting the transaction for the other
+  collections. The expression index ``llm_knowledge_chunk_content_md5_idx``
+  (``md5(content), resource_id``) is created here (``init``). Chunks of
+  resources not embedded yet appear when their text already has a vector (same
+  text). A reindex keeps vectors of texts another collection of the same model
+  still uses.
 
 18.0.1.5.13 (2026-12-01)
 ------------------------

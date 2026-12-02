@@ -21,6 +21,7 @@ _logger = logging.getLogger(__name__)
 
 TABLE = SQL.identifier("llm_knowledge_chunk_embedding")
 NEW_TABLE = SQL.identifier("llm_knowledge_chunk_embedding_c2")
+CONSTRAINT = "llm_knowledge_chunk_embedding_unique_text_embedding_model"
 
 
 def migrate(cr, version):
@@ -30,7 +31,7 @@ def migrate(cr, version):
         SQL(
             """
             SELECT 1 FROM information_schema.columns
-             WHERE table_name = %s AND column_name = 'chunk_id'
+             WHERE table_schema = current_schema() AND table_name = %s AND column_name = 'chunk_id'
             """,
             "llm_knowledge_chunk_embedding",
         )
@@ -59,7 +60,7 @@ def migrate(cr, version):
         SQL(
             """
             SELECT column_name FROM information_schema.columns
-             WHERE table_name = %s ORDER BY ordinal_position
+             WHERE table_schema = current_schema() AND table_name = %s ORDER BY ordinal_position
             """,
             "llm_knowledge_chunk_embedding",
         )
@@ -108,6 +109,27 @@ def migrate(cr, version):
             "ALTER TABLE %s ADD CONSTRAINT %s PRIMARY KEY (id)",
             TABLE,
             SQL.identifier("llm_knowledge_chunk_embedding_pkey"),
+        )
+    )
+    # The text key now, not at the end of the update (9-pass F-W1): Odoo adds
+    # _sql_constraints in finalize_constraints after ALL modules and only logs a
+    # warning on failure, and every vector insert is an upsert ON CONFLICT on it.
+    # The comment carries the definition Odoo compares (odoo.tools.sql
+    # constraint_definition), so the ORM sees the constraint as present.
+    cr.execute(SQL("ALTER TABLE %s ALTER COLUMN content_hash SET NOT NULL", TABLE))
+    cr.execute(
+        SQL(
+            "ALTER TABLE %s ADD CONSTRAINT %s UNIQUE (content_hash, embedding_model_id)",
+            TABLE,
+            SQL.identifier(CONSTRAINT),
+        )
+    )
+    cr.execute(
+        SQL(
+            "COMMENT ON CONSTRAINT %s ON %s IS %s",
+            SQL.identifier(CONSTRAINT),
+            TABLE,
+            "UNIQUE(content_hash, embedding_model_id)",
         )
     )
     _logger.info(

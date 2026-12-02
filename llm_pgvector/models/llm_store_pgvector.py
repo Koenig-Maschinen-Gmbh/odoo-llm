@@ -5,7 +5,7 @@ from pgvector.psycopg2 import register_vector
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
-from odoo.tools import SQL
+from odoo.tools import SQL, split_every
 
 from odoo.addons.llm_knowledge.models.llm_knowledge_chunk import content_hash
 
@@ -162,7 +162,8 @@ class LLMStorePgVector(models.Model):
         # its whole batch. ON CONFLICT replaces the vector instead.
         self.env["llm.knowledge.chunk.embedding"].flush_model()
         register_vector(self.env.cr._cnx)
-        for text_hash, vector in by_hash.items():
+        # sorted: two runs upserting overlapping texts lock rows in one order (no deadlock)
+        for text_hash, vector in sorted(by_hash.items()):
             self.env.cr.execute(
                 """
                 INSERT INTO llm_knowledge_chunk_embedding
@@ -303,19 +304,24 @@ class LLMStorePgVector(models.Model):
         )
         return deleted
 
+    #: Ready resources written within this window are checked for missing vectors.
+    RESET_WINDOW_DAYS = 2
+    RESET_BATCH = 1000
+
     def _pgvector_reset_resources_missing_vectors(self):
         """Self-healing (judge 2026-12-02): a ``ready`` resource with a chunk
         whose text has no vector for its collection's model goes back to
         ``chunked`` so the next embedding run embeds it. It happens when the
         orphan collector removes a vector in the same moment an embedding run
         skips that text as known (the run's new chunk is not yet visible to the
-        collector's snapshot). Skipped chunks (``embedding_skip_reason``) do not
-        count. Returns the number of reset resources."""
-        for name in (
-            "llm.knowledge.chunk",
-            "llm.knowledge.chunk.embedding",
-            "llm.resource",
-        ):
+        collector's snapshot) — so only resources written in the last
+        ``RESET_WINDOW_DAYS`` days (the embedding run sets ``ready``) of active
+        collections of this store are checked (9-pass F-W3/F6: the full check
+        read 1.69 M chunks daily). Skipped chunks (``embedding_skip_reason``)
+        do not count. Writes in batches without chatter tracking. Returns the
+        number of reset resources."""
+        self.ensure_one()
+        for name in ("llm.knowledge.chunk", "llm.knowledge.chunk.embedding", "llm.resource"):
             self.env[name].flush_model()
         self.env.cr.execute(
             """
@@ -323,20 +329,28 @@ class LLMStorePgVector(models.Model):
               FROM llm_resource r
               JOIN llm_knowledge_resource_collection_rel rel ON rel.resource_id = r.id
               JOIN llm_knowledge_collection k
-                ON k.id = rel.collection_id AND k.embedding_model_id IS NOT NULL
+                ON k.id = rel.collection_id
+               AND k.active
+               AND k.store_id = %s
+               AND k.embedding_model_id IS NOT NULL
               JOIN llm_knowledge_chunk c ON c.resource_id = r.id
              WHERE r.state = 'ready'
+               AND r.write_date >= (now() at time zone 'UTC') - make_interval(days => %s)
                AND c.embedding_skip_reason IS NULL
                AND NOT EXISTS (
                    SELECT 1 FROM llm_knowledge_chunk_embedding e
                     WHERE e.content_hash = md5(c.content)
                       AND e.embedding_model_id = k.embedding_model_id
                )
-            """
+            """,
+            (self.id, self.RESET_WINDOW_DAYS),
         )
         ids = [row[0] for row in self.env.cr.fetchall()]
+        Resource = self.env["llm.resource"].with_context(tracking_disable=True)
+        for batch in split_every(self.RESET_BATCH, ids):
+            Resource.browse(batch).write({"state": "chunked"})
         if ids:
-            self.env["llm.resource"].browse(ids).write({"state": "chunked"})
+            _logger.warning("pgvector: %s ready resources had chunks without a vector; reset to chunked", len(ids))
         return len(ids)
 
     def pgvector_search_vectors(
@@ -363,6 +377,12 @@ class LLMStorePgVector(models.Model):
         an exact re-rank (``_pgvector_search_ann``).
         """
         self.ensure_one()
+        # The operator is written into the SQL text: only the cosine distance the
+        # score (1 - distance) and the *_cosine_ops indexes are built for. It can
+        # arrive from a client context key (llm_knowledge
+        # ``search_vector_operator``) through sudo callers (9-pass F-C1).
+        if query_operator != "<=>":
+            raise UserError(_("Unsupported vector operator: %s", query_operator))
         collection = self.env["llm.knowledge.collection"].browse(collection_id)
         if not collection.exists() or not collection.embedding_model_id:
             return []
@@ -372,7 +392,10 @@ class LLMStorePgVector(models.Model):
         dims = len(query_vector) if query_vector is not None else 0
         for name in ("llm.knowledge.chunk", "llm.knowledge.chunk.embedding"):
             self.env[name].flush_model()
-        if collection.chunk_count <= EXACT_SEARCH_MAX_CHUNKS:
+        # limit None (search_count, unlimited searches): the exact path, where
+        # LIMIT NULL means no limit; the ANN candidate count needs a number
+        # (9-pass F-I7/F14).
+        if limit is None or collection.chunk_count <= EXACT_SEARCH_MAX_CHUNKS:
             rows = self._pgvector_search_exact(
                 collection_id,
                 embedding_model_id,
@@ -617,7 +640,7 @@ class LLMStorePgVector(models.Model):
         # - > 4000 dims (e.g. Qwen3-Embedding-8B = 4096): index only the
         #   leading SUBVECTOR_INDEX_DIMS dimensions via a subvector expression
         #   (valid for MRL-trained models); queries re-rank exactly on the
-        #   full vector (_pgvector_search_subvector_rerank).
+        #   full vector (_pgvector_search_ann).
         # In ALL cases the stored column stays full-precision, full-dimension
         # `vector` — index strategy changes never require re-embedding.
         if dimensions and dimensions > 4000:

@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 18.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-13 07:17+0000\n"
+"POT-Creation-Date: 2026-12-02 13:50+0000\n"
 "PO-Revision-Date: 2026-11-13 07:17+0000\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -17,14 +17,9 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #. module: llm_pgvector
-#: model:ir.model.constraint,message:llm_pgvector.constraint_llm_knowledge_chunk_embedding_unique_chunk_embedding_model
-msgid "A chunk can only have one embedding per embedding model"
-msgstr "Ein Chunk kann pro Einbettungsmodell nur eine Einbettung haben"
-
-#. module: llm_pgvector
-#: model:ir.model.fields,field_description:llm_pgvector.field_llm_knowledge_chunk_embedding__chunk_id
-msgid "Chunk"
-msgstr "Chunk"
+#: model:ir.model.constraint,message:llm_pgvector.constraint_llm_knowledge_chunk_embedding_unique_text_embedding_model
+msgid "A text can only have one embedding per embedding model"
+msgstr "Ein Text kann pro Einbettungsmodell nur eine Einbettung haben"
 
 #. module: llm_pgvector
 #: model:ir.actions.act_window,name:llm_pgvector.action_llm_knowledge_chunk_embedding
@@ -40,11 +35,6 @@ msgid ""
 msgstr ""
 "Chunk-Einbettungen speichern Vektordarstellungen von Wissens-Chunks für die "
 "semantische Suche."
-
-#. module: llm_pgvector
-#: model:ir.model.fields,field_description:llm_pgvector.field_llm_knowledge_chunk_embedding__collection_ids
-msgid "Collections"
-msgstr "Sammlungen"
 
 #. module: llm_pgvector
 #: model:ir.model.fields,field_description:llm_pgvector.field_llm_knowledge_chunk_embedding__create_uid
@@ -103,6 +93,11 @@ msgid "Knowledge Chunk Embedding"
 msgstr "Einbettung von Wissens-Chunks"
 
 #. module: llm_pgvector
+#: model:ir.actions.server,name:llm_pgvector.cron_gc_orphan_vectors_ir_actions_server
+msgid "LLM PgVector: Remove Orphan Vectors"
+msgstr "LLM PgVector: Verwaiste Vektoren entfernen"
+
+#. module: llm_pgvector
 #: model:ir.model.fields,field_description:llm_pgvector.field_llm_knowledge_chunk_embedding__write_uid
 msgid "Last Updated by"
 msgstr "Zuletzt aktualisiert von"
@@ -129,15 +124,20 @@ msgid "PgVector Store Implementation"
 msgstr "Implementierung des PgVector-Stores"
 
 #. module: llm_pgvector
-#: model:ir.model.fields,field_description:llm_pgvector.field_llm_knowledge_chunk_embedding__resource_id
-#: model_terms:ir.ui.view,arch_db:llm_pgvector.view_llm_knowledge_chunk_embedding_search
-msgid "Resource"
-msgstr "Ressource"
+#: model:ir.model.fields,field_description:llm_pgvector.field_llm_knowledge_chunk_embedding__content_hash
+msgid "Text Hash"
+msgstr "Text-Hash"
 
 #. module: llm_pgvector
 #: model:ir.model.fields,help:llm_pgvector.field_llm_store__pgvector_index_method
 msgid "The index method to use for vector search"
 msgstr "Indexmethode für die Vektorsuche"
+
+#. module: llm_pgvector
+#. odoo-python
+#: code:addons/llm_pgvector/models/llm_store_pgvector.py:0
+msgid "Unsupported vector operator: %s"
+msgstr "Nicht unterstützter Vektoroperator: %s"
 
 #. module: llm_pgvector
 #: model:ir.model.fields,field_description:llm_pgvector.field_llm_knowledge_chunk_embedding__embedding
@@ -153,3 +153,24 @@ msgstr "Vektor-Einbettung für Wissens-Chunks"
 #: model:ir.model.fields,help:llm_pgvector.field_llm_knowledge_chunk_embedding__embedding
 msgid "Vector embedding for similarity search"
 msgstr "Vektor-Einbettung für die Ähnlichkeitssuche"
+
+#. module: llm_pgvector
+#: model:ir.model.fields,help:llm_pgvector.field_llm_knowledge_chunk_embedding__content_hash
+msgid ""
+"md5 of the embedded chunk text; every chunk with this text shares the "
+"vector."
+msgstr ""
+"md5 des eingebetteten Chunk-Textes; alle Chunks mit diesem Text teilen sich "
+"den Vektor."
+
+#~ msgid "A chunk can only have one embedding per embedding model"
+#~ msgstr "Ein Chunk kann pro Einbettungsmodell nur eine Einbettung haben"
+
+#~ msgid "Chunk"
+#~ msgstr "Chunk"
+
+#~ msgid "Collections"
+#~ msgstr "Sammlungen"
+
+#~ msgid "Resource"
+#~ msgstr "Ressource"

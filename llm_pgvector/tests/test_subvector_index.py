@@ -183,6 +183,8 @@ class TestSubvectorIndex(TransactionCase):
         plan = "\n".join(row[0] for row in self.env.cr.fetchall())
         self.assertIn(index_name, plan)
         self.assertNotIn("Seq Scan on llm_knowledge_chunk ", plan.replace('"', ""))
+        # the collection test of a candidate probes the chunk text index (9-pass F-W6)
+        self.assertIn("llm_knowledge_chunk_content_md5_idx", plan)
 
     def test_collection_filter_excludes_other_collections(self):
         """A nearer vector of a resource outside the collection never appears

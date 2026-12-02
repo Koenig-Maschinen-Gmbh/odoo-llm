@@ -31,12 +31,26 @@
   (``_pgvector_reset_resources_missing_vectors``) — self-healing for the race
   of the orphan collector with an embedding run that skipped the text as
   known (independent judge 2026-12-02).
+* 9-pass review fixes (2026-12-02): [SECURITY] the vector operator is
+  written into the SQL text and could arrive from a client context key
+  (``search_vector_operator``) through sudo callers — only ``<=>`` is
+  accepted now (``UserError`` otherwise). ``limit=None`` searches use the
+  exact path (the ANN candidate count failed with a TypeError). Upserts run
+  in text order (no deadlock between two runs). The missing-vector reset
+  only checks resources written in the last 2 days of active collections of
+  the store, writes in batches without chatter tracking; the cron's first run
+  is the next night. ``content_hash`` has no own index (the unique key leads
+  with it). The chunk text index moved to llm_knowledge. Migration: the
+  pre-migration adds ``NOT NULL`` and the unique key itself (Odoo adds
+  ``_sql_constraints`` only at the end of the whole update and only warns on
+  failure); the post-migration fails the update when the rebuilt vector index
+  is missing, invalid or of the wrong method, and analyses both tables.
 * New ``pgvector_known_content_hashes`` (used by the embedding run to skip
   known texts).
 * Migration 18.0.1.5.0: the table is rebuilt with the lowest-id row per
   (text, model) — intranettest: 916,427 duplicate rows removed — and the
   vector index rebuilt (``maintenance_work_mem`` 4 GB for that transaction).
-* Tests: ``test_shared_text_vectors`` (16); ``test_subvector_index`` forces the
+* Tests: ``test_shared_text_vectors`` (23, incl. the pre-migration on an old-shape table in a scratch schema); ``test_subvector_index`` forces the
   ANN path and asserts "no sequential scan of the chunk table" (the old
   "chunk table not in the plan" encoded the chunk-keyed layout).
 

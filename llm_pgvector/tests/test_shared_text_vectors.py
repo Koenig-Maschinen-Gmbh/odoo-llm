@@ -8,10 +8,13 @@ identical copies filled the candidate list (12 probe questions: 41 of 96
 results were distinct passages).
 """
 
+import importlib.util
 import math
+import os
 import random
 from unittest.mock import patch
 
+from odoo.exceptions import UserError
 from odoo.tests import TransactionCase, tagged
 
 from odoo.addons.llm_knowledge.models.llm_knowledge_chunk import content_hash
@@ -320,3 +323,138 @@ class TestSharedTextVectors(TransactionCase):
         self.env["llm.store"]._cron_gc_orphan_vectors()
         self.assertEqual(complete.state, "ready")
         self.assertEqual(broken.state, "chunked")
+
+    # -- 9-pass fixes (2026-12-02) --------------------------------------------
+
+    def test_operator_other_than_cosine_is_refused(self):
+        """The operator is written into SQL: anything but ``<=>`` raises before any
+        SQL runs (F-C1)."""
+        with self.assertRaises(UserError):
+            self.store.pgvector_search_vectors(
+                self.collection.id, _unit_vector(1), query_operator="<=> NULL) --"
+            )
+
+    def test_injected_context_operator_never_reaches_sql(self):
+        """A client context ``search_vector_operator`` through a sudo caller: no
+        rows, the failure is reported to degradation-aware callers."""
+        base, _copies, _rest, _stranger = self._seed_search()
+        self.Chunk._pop_embedding_search_errors()
+        found = self._chunk_search(base, search_vector_operator="<-> NULL) --")
+        self.assertFalse(found)
+        errors = self.Chunk._pop_embedding_search_errors()
+        self.assertEqual(
+            [f["collection"] for f in errors["store_failed"]], [self.collection.name]
+        )
+
+    def test_second_page_of_a_vector_search(self):
+        """offset + limit: page 2 holds the 3rd and 4th result (LK-C2-3)."""
+        base, _copies, _rest, _stranger = self._seed_search()
+        full = self._chunk_search(base)
+        page = self.Chunk.search(
+            args=[("embedding", "=", "near")],
+            limit=2,
+            offset=2,
+            collection_id=self.collection.id,
+            query_vector=base,
+            query_min_similarity=-1.0,
+        )
+        self.assertEqual(page.ids, full[2:4].ids)
+
+    def test_expansion_reads_at_most_limit_copies(self):
+        """A text on 3 chunks, limit 2: two rows, the first two copies (LK-C2-1)."""
+        base, copies, _rest, _stranger = self._seed_search()
+        found = self.Chunk.search(
+            args=[("embedding", "=", "near")],
+            limit=2,
+            collection_id=self.collection.id,
+            query_vector=base,
+            query_min_similarity=-1.0,
+        )
+        self.assertEqual(found.ids, copies[:2].ids)
+
+    def test_unlimited_search_on_a_large_collection(self):
+        """limit None on a collection above the exact threshold ranks exactly
+        instead of failing (F-I7)."""
+        base, _copies, rest, _stranger = self._seed_search()
+        with patch.object(llm_store_pgvector, "EXACT_SEARCH_MAX_CHUNKS", -1):
+            rows = self.store.pgvector_search_vectors(
+                self.collection.id, base, limit=None, min_similarity=-1.0
+            )
+        self.assertEqual(len(rows), 1 + len(rest))
+
+    def test_reset_skips_resources_not_written_recently(self):
+        """Only recently embedded resources are checked (F-W3): an old ready
+        resource without a vector is left alone."""
+        old = self._resource(self.collection, "old")
+        self._chunks(old, ["old text without vector"])
+        old.write({"state": "ready"})
+        self.env.flush_all()
+        self.env.cr.execute(
+            "UPDATE llm_resource SET write_date = now() at time zone 'UTC' - interval '10 days' WHERE id = %s",
+            (old.id,),
+        )
+        old.invalidate_recordset()
+        self.store._pgvector_reset_resources_missing_vectors()
+        self.assertEqual(old.state, "ready")
+
+    def test_pre_migration_keeps_one_vector_per_text(self):
+        """The 18.0.1.5.0 pre-migration on an old-shape table (one row per chunk)
+        in a scratch schema: the lowest id per (text, model) survives, rows
+        without a vector go, the text key and the unique constraint exist
+        (F-W7/F3). The schema and search_path roll back with the test."""
+        res = self._resource(self.collection, "mig")
+        c1, c2, c3 = self._chunks(res, ["mig shared", "mig shared", "mig single"])
+        self.env.flush_all()
+        cr = self.env.cr
+        cr.execute("CREATE SCHEMA c2mig")
+        cr.execute("SET LOCAL search_path = c2mig, public")
+        cr.execute(
+            """
+            CREATE TABLE llm_knowledge_chunk_embedding (
+                id serial PRIMARY KEY, chunk_id integer, resource_id integer,
+                embedding_model_id integer, embedding vector,
+                create_uid integer, create_date timestamp, write_uid integer, write_date timestamp
+            )
+            """
+        )
+        vec = str(_unit_vector(5)[:3])
+        rows = [(c2.id, vec), (c1.id, vec), (c3.id, vec), (c3.id, None)]
+        for chunk_id, embedding in rows:
+            cr.execute(
+                "INSERT INTO llm_knowledge_chunk_embedding (chunk_id, resource_id, embedding_model_id, embedding)"
+                " VALUES (%s, %s, %s, %s::vector)",
+                (chunk_id, res.id, self.model.id, embedding),
+            )
+        spec = importlib.util.spec_from_file_location(
+            "c2_pre_migrate",
+            os.path.join(
+                os.path.dirname(__file__),
+                "..",
+                "migrations",
+                "18.0.1.5.0",
+                "pre-migrate.py",
+            ),
+        )
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        module.migrate(cr, "18.0.1.4.1")
+        cr.execute(
+            "SELECT id, content_hash FROM llm_knowledge_chunk_embedding ORDER BY id"
+        )
+        # ids 1 (c2, "mig shared") and 3 (c3) survive; id 2 duplicates id 1's text, id 4 has no vector
+        self.assertEqual(
+            cr.fetchall(),
+            [(1, content_hash("mig shared")), (3, content_hash("mig single"))],
+        )
+        cr.execute(
+            "SELECT column_name FROM information_schema.columns"
+            " WHERE table_schema = 'c2mig' AND table_name = 'llm_knowledge_chunk_embedding'"
+        )
+        columns = {row[0] for row in cr.fetchall()}
+        self.assertNotIn("chunk_id", columns)
+        self.assertIn("content_hash", columns)
+        cr.execute(
+            "SELECT pg_get_constraintdef(c.oid) FROM pg_constraint c JOIN pg_namespace n ON n.oid = c.connamespace"
+            " WHERE n.nspname = 'c2mig' AND c.conname = 'llm_knowledge_chunk_embedding_unique_text_embedding_model'"
+        )
+        self.assertEqual(cr.fetchone()[0], "UNIQUE (content_hash, embedding_model_id)")
