@@ -58,3 +58,8 @@ class TestOpenAIMaxRetriesContext(TransactionCase):
         # 250 s left -> deadline rule allows floor(250/120)-1 = 1; key 1 keeps 1.
         client = self._client(now=1000.0, llm_max_retries=1, **{LLM_REQUEST_DEADLINE_KEY: 1250.0})
         self.assertEqual(client.max_retries, 1)
+
+    def test_deadline_lower_than_key_wins(self):
+        # 200 s left / 120 s timeout -> the deadline rule allows 0; key 1 must not raise it.
+        client = self._client(now=1000.0, llm_max_retries=1, **{LLM_REQUEST_DEADLINE_KEY: 1200.0})
+        self.assertEqual(client.max_retries, 0)
