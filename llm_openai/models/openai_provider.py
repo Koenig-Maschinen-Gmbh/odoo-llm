@@ -68,6 +68,12 @@ class LLMProvider(models.Model):
         trickles keep-alive bytes is not bounded by them (run 3179: 47 min).
         With a deadline the HTTP transport is wrapped in
         ``DeadlineTransport``, which ends the response body at the deadline.
+
+        P0 failover (2026-12-02): the context key ``llm_max_retries`` lowers
+        the SDK retries further (never raises them). ``koenig_ai_core`` sets
+        it to 0 on a primary model that has a failover target — the failover
+        is the retry, so a dead endpoint does not cost (retries + 1) x timeout
+        first.
         """
         icp = self.env["ir.config_parameter"].sudo()
         timeout = float(icp.get_param("llm_openai.timeout", 60.0))
@@ -82,6 +88,9 @@ class LLMProvider(models.Model):
             client_kwargs["http_client"] = DefaultHttpxClient(
                 transport=DeadlineTransport(transport, deadline, close_inner=False)
             )
+        ctx_retries = self.env.context.get("llm_max_retries")
+        if ctx_retries is not None:
+            max_retries = max(0, min(max_retries, int(ctx_retries)))
         return base_client.with_options(
             timeout=timeout, max_retries=max_retries, **client_kwargs
         )
