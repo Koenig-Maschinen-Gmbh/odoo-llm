@@ -8,6 +8,8 @@
   the failover is the retry. Test ``tests/test_max_retries_context.py``.
   A boolean or non-numeric value is ignored with a warning; a test asserts
   that the client the dispatcher builds carries the lowered retries.
+* Quality review (9-pass): 2026-12-02 10b22ca0 PASS ses_dc9d6f4a1ffecoq9a15zdsNYoP
+  (adjudication: koenig_ai_core ``docs_dev/plans/PLAN_2026-12-02_provider-failover.md`` §8).
 
 18.0.1.11.1 (2026-11-13)
 ~~~~~~~~~~~~~~~~~~~~~~~~
