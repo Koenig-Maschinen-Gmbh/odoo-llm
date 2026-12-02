@@ -192,8 +192,8 @@ class LLMKnowledgeChunker(models.Model):
         A-F-I6): the new chunks usually repeat most of the old texts, so the
         vector store keeps their vectors instead of collecting them now and
         embedding the same texts again. Texts that really disappeared are
-        removed by the store's daily collector (pgvector:
-        ``_cron_gc_orphan_vectors``); stores keyed by chunk id ignore the flag."""
+        removed at commit, once the new chunks exist (pgvector:
+        ``_pgvector_gc_rechunked``); stores keyed by chunk id ignore the flag."""
         self.chunk_ids.with_context(llm_vector_gc_deferred=True).unlink()
 
     def _chunk_default(self):

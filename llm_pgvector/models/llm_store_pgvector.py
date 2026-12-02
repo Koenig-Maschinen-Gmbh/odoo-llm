@@ -221,16 +221,23 @@ class LLMStorePgVector(models.Model):
         self.ensure_one()
         if ids is None:
             return False
-        if self.env.context.get("llm_vector_gc_deferred"):
-            # re-chunk (llm.resource._unlink_chunks_keeping_vectors): the new
-            # chunks reuse most texts; the daily collector removes the rest.
-            # The search never returns an orphan vector (EXISTS on the chunks).
-            return True
         collection = self.env["llm.knowledge.collection"].browse(collection_id)
         if not collection.exists() or not collection.embedding_model_id:
             return False
         chunks = self.env["llm.knowledge.chunk"].browse(ids).exists()
         hashes = {content_hash(chunk.content) for chunk in chunks}
+        if hashes and self.env.context.get("llm_vector_gc_deferred"):
+            # Re-chunk (llm.resource._unlink_chunks_keeping_vectors): the new
+            # chunks, created later in this transaction, usually repeat most
+            # old texts. Collect the old texts at commit, when the new chunks
+            # exist: a text they repeat keeps its vector (no new embedding), a
+            # text that disappeared goes at once. Same pattern as the mail
+            # tracking (mail_thread.py _track_prepare: precommit.add + data).
+            pending = self.env.cr.precommit.data.setdefault(self._PRECOMMIT_GC_KEY, {})
+            if not pending:
+                self.env.cr.precommit.add(self._pgvector_gc_rechunked)
+            pending.setdefault(collection.embedding_model_id.id, set()).update(hashes)
+            return True
         if hashes:
             self._pgvector_gc_vectors(
                 collection.embedding_model_id.id,
@@ -239,6 +246,16 @@ class LLMStorePgVector(models.Model):
                 leaving_chunk_ids=chunks.ids,
             )
         return True
+
+    _PRECOMMIT_GC_KEY = "llm_pgvector.rechunk_gc"
+
+    def _pgvector_gc_rechunked(self):
+        """Precommit: drop the vectors of re-chunked texts no chunk carries any
+        more (see ``pgvector_delete_vectors``); the daily collector is the
+        backstop for cascades no hook sees."""
+        pending = self.env.cr.precommit.data.get(self._PRECOMMIT_GC_KEY) or {}
+        for embedding_model_id, hashes in pending.items():
+            self._pgvector_gc_vectors(embedding_model_id, hashes=list(hashes))
 
     def _pgvector_gc_vectors(
         self,

@@ -275,7 +275,8 @@ class TestSharedTextVectors(TransactionCase):
         """A re-chunk deletes the old chunks before it creates the new ones; the
         vectors of texts the new chunks repeat stay, so the embedding run sends
         nothing again (9-pass A-F-I6: they used to be collected and re-embedded).
-        A text that really disappeared is removed by the collector."""
+        A text that really disappeared goes at commit (precommit), and the
+        search never returns it in between (it has no chunk in the collection)."""
         resource = self._resource(self.collection, "rechunk")
         resource.write({"content": "Unchanged first sentence.", "chunker": "default"})
         resource._chunk_default()
@@ -287,6 +288,7 @@ class TestSharedTextVectors(TransactionCase):
         vector = self._vectors_of("Unchanged first sentence.")
 
         resource._chunk_default()  # same content: new chunk rows, same text
+        self.env.cr.precommit.run()  # what the commit runs
         self.assertFalse(old.exists())
         self.assertEqual(self._vectors_of("Unchanged first sentence."), vector)
         with patch.object(type(self.model), "embedding", autospec=True) as embedding:
@@ -296,11 +298,17 @@ class TestSharedTextVectors(TransactionCase):
         resource.write({"content": "A different sentence."})
         resource._chunk_default()
         self.assertEqual(
-            self._vectors_of("Unchanged first sentence."),
-            vector,
-            "kept until the collector runs; the search ignores it (no chunk)",
+            self._vectors_of("Unchanged first sentence."), vector, "until the commit"
         )
-        self.assertEqual(self.store._pgvector_gc_vectors(self.model.id), 1)
+        results = self.store.pgvector_search_vectors(
+            self.collection.id, _unit_vector(1), limit=10, min_similarity=-1.0
+        )
+        self.assertNotIn(
+            content_hash("Unchanged first sentence."),
+            [r["metadata"]["content_hash"] for r in results],
+            "an orphan vector is never a search result",
+        )
+        self.env.cr.precommit.run()
         self.assertFalse(self._vectors_of("Unchanged first sentence."))
 
     def test_delete_collection_keeps_the_index_of_a_shared_model(self):
