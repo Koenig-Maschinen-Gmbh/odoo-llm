@@ -13,6 +13,7 @@ from unittest.mock import patch
 from odoo.sql_db import Cursor
 from odoo.tests import TransactionCase, tagged
 
+from ..models import llm_store_pgvector
 from ..models.llm_store_pgvector import SUBVECTOR_INDEX_DIMS
 
 DIMS = 4096
@@ -143,7 +144,12 @@ class TestSubvectorIndex(TransactionCase):
                 seen.append((sql, params))
             return original(cursor, sql, params, log_exceptions)
 
-        with patch.object(Cursor, "execute", autospec=True, side_effect=recorder):
+        # the test collection is small: force the ANN path (C2 ranks small
+        # collections exactly from their own chunks)
+        with (
+            patch.object(Cursor, "execute", autospec=True, side_effect=recorder),
+            patch.object(llm_store_pgvector, "EXACT_SEARCH_MAX_CHUNKS", -1),
+        ):
             results = self.store.pgvector_search_vectors(
                 self.collection.id, query, limit=limit, min_similarity=0.0
             )
@@ -156,7 +162,13 @@ class TestSubvectorIndex(TransactionCase):
         chunk table): 372,162 exact distances, 94.7-117 s per attachment
         search (EXPLAIN ANALYZE 2026-11-12). With sequential scans and sorts
         disabled the planner must now be able to serve the candidate stage
-        from the index."""
+        from the index.
+
+        C2 (2026-12-02): the collection test is a semi-join on the chunk text
+        index (vectors are keyed by text, not by chunk), so the plan does read
+        the chunk table — through an index, never by a sequential scan. The
+        old assertion "no llm_knowledge_chunk in the plan" encoded the
+        chunk-keyed layout, not the requirement."""
         self._insert_vectors([_unit_vector(i) for i in range(5)])
         (sql, params), results = self._record_search_sql(_unit_vector(7))
         self.assertTrue(results)
@@ -170,11 +182,12 @@ class TestSubvectorIndex(TransactionCase):
         self.env.cr.execute(f"EXPLAIN {sql}", params)
         plan = "\n".join(row[0] for row in self.env.cr.fetchall())
         self.assertIn(index_name, plan)
-        self.assertNotIn("llm_knowledge_chunk c", plan.replace('"', ""))
+        self.assertNotIn("Seq Scan on llm_knowledge_chunk ", plan.replace('"', ""))
 
     def test_collection_filter_excludes_other_collections(self):
-        """The candidate stage filters by the embedding's stored resource_id:
-        a nearer vector of a resource outside the collection never appears."""
+        """A nearer vector of a resource outside the collection never appears
+        — exact path and ANN path (C2: the filter is "a chunk with this text
+        belongs to the collection")."""
         other = self.env["llm.knowledge.collection"].create(
             {
                 "name": "Other Collection",
@@ -198,18 +211,21 @@ class TestSubvectorIndex(TransactionCase):
         self.store.pgvector_insert_vectors(other.id, [base], ids=stranger_chunk.ids)
         # random 4096-dim unit vectors have cosine ~0 (about half negative):
         # -1.0 keeps every candidate so only the collection filter decides
-        results = self.store.pgvector_search_vectors(
-            self.collection.id, base, limit=5, min_similarity=-1.0
-        )
-        ids = [r["id"] for r in results]
-        self.assertEqual(sorted(ids), sorted(self.chunks.ids))
-        self.assertNotIn(stranger_chunk.id, ids)
+        for exact_max in (llm_store_pgvector.EXACT_SEARCH_MAX_CHUNKS, -1):
+            with patch.object(llm_store_pgvector, "EXACT_SEARCH_MAX_CHUNKS", exact_max):
+                results = self.store.pgvector_search_vectors(
+                    self.collection.id, base, limit=5, min_similarity=-1.0
+                )
+            ids = [r["id"] for r in results]
+            self.assertEqual(sorted(ids), sorted(self.chunks.ids))
+            self.assertNotIn(stranger_chunk.id, ids)
 
     def test_search_leaves_the_session_hnsw_settings_unchanged(self):
         self._insert_vectors([_unit_vector(i) for i in range(5)])
         self.env.cr.execute("SET LOCAL hnsw.ef_search = 77")
-        self.store.pgvector_search_vectors(
-            self.collection.id, _unit_vector(3), limit=3, min_similarity=0.0
-        )
+        with patch.object(llm_store_pgvector, "EXACT_SEARCH_MAX_CHUNKS", -1):
+            self.store.pgvector_search_vectors(
+                self.collection.id, _unit_vector(3), limit=3, min_similarity=0.0
+            )
         self.env.cr.execute("SHOW hnsw.ef_search")
         self.assertEqual(self.env.cr.fetchone()[0], "77")

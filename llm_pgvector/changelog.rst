@@ -1,3 +1,45 @@
+18.0.1.5.0 (2026-12-02)
+-----------------------
+
+* [KOENIG][IMP] **One vector per distinct text** (rag-copy-dedup C2, user go
+  2026-12-02 12:18Z). ``llm.knowledge.chunk.embedding`` is keyed by
+  ``(content_hash, embedding_model_id)`` with ``content_hash = md5`` of the
+  chunk text; every chunk with that text shares the vector (``chunk_id`` and
+  ``resource_id`` are gone). Expression index
+  ``llm_knowledge_chunk_content_md5_idx (md5(content), resource_id)`` on the
+  chunk table. intranettest: 1,691,965 vectors of model 6 held 776,282
+  distinct texts; identical copies filled the candidate list (12 probe
+  questions: 41 of 96 results distinct).
+* Store search returns one row per distinct text (``id`` = smallest chunk id
+  of the text in the collection, ``metadata.content_hash``): exact ranking for
+  collections up to ``EXACT_SEARCH_MAX_CHUNKS`` (200,000) chunks, else HNSW
+  candidates (semi-join on the chunk text index) with an exact re-rank.
+  ``_pgvector_search_subvector_rerank`` became ``_pgvector_search_ann`` and
+  serves all dimension classes.
+* [FIX] ``hnsw.ef_search`` is capped at pgvector's maximum 1000: a search for
+  more than 250 candidates set 4x the count and failed completely ("... is
+  outside the valid range").
+* Vectors are removed only when no chunk of a collection with their model
+  carries the text (``_pgvector_gc_vectors``); daily cron "LLM PgVector:
+  Remove Orphan Vectors" collects vectors left by database cascades.
+  ``pgvector_delete_collection`` keeps the model's ANN index while another
+  collection of the store uses the model.
+* Vector insert is an upsert (``ON CONFLICT (content_hash,
+  embedding_model_id) DO UPDATE``): two runs meeting the same new text no
+  longer roll back a batch on the unique key. The daily cron also resets
+  ``ready`` resources whose chunk text has no vector to ``chunked``
+  (``_pgvector_reset_resources_missing_vectors``) — self-healing for the race
+  of the orphan collector with an embedding run that skipped the text as
+  known (independent judge 2026-12-02).
+* New ``pgvector_known_content_hashes`` (used by the embedding run to skip
+  known texts).
+* Migration 18.0.1.5.0: the table is rebuilt with the lowest-id row per
+  (text, model) — intranettest: 916,427 duplicate rows removed — and the
+  vector index rebuilt (``maintenance_work_mem`` 4 GB for that transaction).
+* Tests: ``test_shared_text_vectors`` (16); ``test_subvector_index`` forces the
+  ANN path and asserts "no sequential scan of the chunk table" (the old
+  "chunk table not in the plan" encoded the chunk-keyed layout).
+
 18.0.1.4.1 (2026-11-13)
 -----------------------
 

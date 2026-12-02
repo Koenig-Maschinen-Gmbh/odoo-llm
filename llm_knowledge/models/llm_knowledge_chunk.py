@@ -1,3 +1,4 @@
+import hashlib
 import logging
 import threading
 from collections import Counter
@@ -5,6 +6,15 @@ from collections import Counter
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 from odoo.tools.lru import LRU
+
+
+def content_hash(text):
+    """Passage key of a chunk text (KOENIG fork, rag-copy-dedup C2): md5 hex of
+    the UTF-8 text, equal to PostgreSQL ``md5(content)`` in a UTF-8 database —
+    the expression the chunk index and vector stores key on. Identity, not
+    security: a collision could only give one text another text's vector."""
+    return hashlib.md5((text or "").encode(), usedforsecurity=False).hexdigest()
+
 
 _logger = logging.getLogger(__name__)
 
@@ -466,7 +476,17 @@ class LLMKnowledgeChunk(models.Model):
         limit,
         count,
     ):
-        """Performs vector search across collections, aggregates, sorts, and limits."""
+        """Performs vector search across collections, aggregates, sorts, and limits.
+
+        KOENIG fork (rag-copy-dedup C2): a store that keys vectors by text
+        returns one hit per distinct text with ``metadata.content_hash``. By
+        default each hit is expanded back to every chunk of the collection with
+        that text (same score, chunk id order) — the result callers got before,
+        when every copy had its own identical vector. With the context key
+        ``llm_vector_distinct_texts`` the distinct hits are returned as they
+        are; the caller then expands them itself for its access check
+        (koenig_ai_core ``_ai_expand_shared_text``)."""
+        distinct = self.env.context.get("llm_vector_distinct_texts")
         # List of tuples: (score, chunk_id)
         aggregated_results = []
 
@@ -489,6 +509,8 @@ class LLMKnowledgeChunk(models.Model):
                     min_similarity=min_similarity,
                     offset=0,
                 )
+                if not distinct:
+                    results = self._expand_text_hits(collection, results, limit)
                 for result in results:
                     score = result.get("score", 0.0)
                     chunk_id = result.get("id")
@@ -510,3 +532,40 @@ class LLMKnowledgeChunk(models.Model):
         similarities = [res[0] for res in final_results]
         similarity_scores = dict(zip(chunk_ids, similarities))  # noqa: B905
         return self.browse(chunk_ids).with_context(similarity_scores=similarity_scores)
+
+    def _expand_text_hits(self, collection, results, limit):
+        """Every chunk of ``collection`` carrying the text of each hit, with the
+        hit's score, best hit first, at most ``limit`` rows (KOENIG fork, C2).
+        Hits without ``metadata.content_hash`` (stores keyed by chunk) pass
+        through unchanged."""
+        hashes = [
+            (r.get("metadata") or {}).get("content_hash")
+            for r in results
+            if (r.get("metadata") or {}).get("content_hash")
+        ]
+        if not hashes:
+            return results
+        self.flush_model(["content", "resource_id"])
+        self.env.cr.execute(
+            """
+            SELECT md5(c.content), c.id
+              FROM llm_knowledge_chunk c
+              JOIN llm_knowledge_resource_collection_rel rel
+                ON rel.resource_id = c.resource_id AND rel.collection_id = %s
+             WHERE md5(c.content) = ANY(%s)
+             ORDER BY c.id
+            """,
+            (collection.id, hashes),
+        )
+        chunks_by_hash = {}
+        for text_hash, chunk_id in self.env.cr.fetchall():
+            chunks_by_hash.setdefault(text_hash, []).append(chunk_id)
+        expanded = []
+        for result in results:
+            text_hash = (result.get("metadata") or {}).get("content_hash")
+            ids = chunks_by_hash.get(text_hash) if text_hash else None
+            for chunk_id in ids or [result["id"]]:
+                expanded.append({**result, "id": chunk_id})
+                if limit and len(expanded) >= limit:
+                    return expanded
+        return expanded

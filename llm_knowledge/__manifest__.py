@@ -8,7 +8,7 @@
         and Chroma vector stores.
     """,
     "category": "Technical",
-    "version": "18.0.1.5.13",
+    "version": "18.0.1.5.14",
     "depends": ["llm", "llm_store"],
     "external_dependencies": {
         "python": ["requests", "markdownify", "PyMuPDF", "numpy"],

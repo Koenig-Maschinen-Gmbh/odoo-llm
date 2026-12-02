@@ -11,7 +11,7 @@
         - Efficient vector search with pgvector
     """,
     "category": "Technical",
-    "version": "18.0.1.4.1",
+    "version": "18.0.1.5.0",
     "author": "Apexive Solutions LLC",
     "website": "https://github.com/apexive/odoo-llm",
     "depends": ["llm", "llm_knowledge", "llm_store"],
@@ -20,6 +20,7 @@
     },
     "data": [
         "security/ir.model.access.csv",
+        "data/ir_cron.xml",
         "views/llm_knowledge_chunk_embedding_views.xml",
         "views/llm_store_views.xml",
         "views/menu_views.xml",

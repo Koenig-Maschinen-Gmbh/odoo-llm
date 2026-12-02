@@ -5,6 +5,9 @@ from pgvector.psycopg2 import register_vector
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
+from odoo.tools import SQL
+
+from odoo.addons.llm_knowledge.models.llm_knowledge_chunk import content_hash
 
 _logger = logging.getLogger(__name__)
 
@@ -22,6 +25,16 @@ SUBVECTOR_INDEX_DIMS = 2048
 # ANN oversampling for the subvector two-stage search: fetch N× the requested
 # rows from the truncated-dims index, then re-rank exactly on the full vector.
 SUBVECTOR_OVERSAMPLE = 4
+
+# pgvector's maximum ``hnsw.ef_search`` (KOENIG fork, C2): a larger value fails
+# the query with "... is outside the valid range for parameter hnsw.ef_search".
+HNSW_EF_SEARCH_MAX = 1000
+
+# Collections up to this many chunks are ranked exactly from their own chunks
+# (KOENIG fork, C2) instead of through the ANN index of the whole embedding
+# model, whose vectors they share with the large collections: on intranettest
+# wiki 9,748, chatter 21,085 and code 51,543 chunks vs 6.17 M attachment chunks.
+EXACT_SEARCH_MAX_CHUNKS = 200000
 
 
 class LLMStorePgVector(models.Model):
@@ -83,130 +96,248 @@ class LLMStorePgVector(models.Model):
         return True
 
     def pgvector_delete_collection(self, collection_id):
-        """Delete a collection - for pgvector, we just drop indexes"""
+        """Delete a collection — for pgvector: drop the vectors only this
+        collection used (KOENIG fork, C2).
+
+        Vectors are shared by text across collections of one embedding model,
+        so the model's ANN index is dropped only when no other collection of
+        this store uses the model (it used to be dropped on every collection
+        delete, leaving the other collections on exact scans until the next
+        insert), and a vector goes only when no chunk outside this collection
+        still carries its text."""
         self.ensure_one()
-
-        # For pgvector, deleting a collection just means dropping its indexes
         collection = self.env["llm.knowledge.collection"].browse(collection_id)
-        if not collection.exists():
+        if not collection.exists() or not collection.embedding_model_id:
             return True
-
-        # Get embedding model ID
-        embedding_model_id = (
-            collection.embedding_model_id.id if collection.embedding_model_id else False
+        embedding_model_id = collection.embedding_model_id.id
+        others = self.env["llm.knowledge.collection"].search_count(
+            [
+                ("id", "!=", collection_id),
+                ("embedding_model_id", "=", embedding_model_id),
+                ("store_id", "=", self.id),
+            ]
         )
-        if not embedding_model_id:
-            return True  # Nothing to delete if no embedding model
-
-        # Drop any vector indexes for this embedding model
-        self._drop_vector_index(embedding_model_id)
-
-        # Find chunks that belong to this collection
-        chunks = self.env["llm.knowledge.chunk"].search(
-            [("collection_ids", "in", [collection_id])]
+        if not others:
+            self._drop_vector_index(embedding_model_id)
+        self.env["llm.knowledge.chunk"].flush_model(["content", "resource_id"])
+        self.env.cr.execute(
+            """
+            SELECT DISTINCT md5(c.content)
+              FROM llm_knowledge_chunk c
+              JOIN llm_knowledge_resource_collection_rel rel
+                ON rel.resource_id = c.resource_id
+             WHERE rel.collection_id = %s
+            """,
+            (collection_id,),
         )
-
-        # Identify chunks that don't belong to other collections with the same embedding model
-        chunks_to_delete = []
-        for chunk in chunks:
-            other_collections = chunk.collection_ids - collection
-            if not any(
-                c.embedding_model_id.id == embedding_model_id for c in other_collections
-            ):
-                chunks_to_delete.append(chunk.id)
-
-        # Delete embeddings in a batch
-        if chunks_to_delete:
-            self.env["llm.knowledge.chunk.embedding"].search(
-                [
-                    ("chunk_id", "in", chunks_to_delete),
-                    ("embedding_model_id", "=", embedding_model_id),
-                ]
-            ).unlink()
-
+        hashes = [row[0] for row in self.env.cr.fetchall()]
+        if hashes:
+            self._pgvector_gc_vectors(
+                embedding_model_id, hashes=hashes, leaving_collection_id=collection_id
+            )
         return True
 
     def pgvector_insert_vectors(
         self, collection_id, vectors, metadata=None, ids=None, **kwargs
     ):
-        """Insert vectors into collection using batch operations"""
-        self.ensure_one()
+        """Store one vector per distinct chunk text (KOENIG fork, C2).
 
-        # Check parameters
+        ``ids`` are chunk ids; each vector is stored under its chunk's text key
+        and replaces an existing vector of that text and model (re-embedding
+        replaces, as before). Chunks with the same text in one call store one
+        row."""
+        self.ensure_one()
         if not ids or len(ids) != len(vectors):
             raise UserError(_("Must provide chunk IDs matching the vectors"))
-
-        # Get the collection
         collection = self.env["llm.knowledge.collection"].browse(collection_id)
         if not collection.exists() or not collection.embedding_model_id:
             return False
-
-        # Get the embedding model
         embedding_model_id = collection.embedding_model_id.id
-
-        # First, delete any existing embeddings for these chunks with this embedding model
-        # This handles the update case by replacing existing embeddings
-        if ids:
-            self.env["llm.knowledge.chunk.embedding"].search(
-                [
-                    ("chunk_id", "in", ids),
-                    ("embedding_model_id", "=", embedding_model_id),
-                ]
-            ).unlink()
-
-        # Prepare values for batch creation
-        vals_list = []
-        for chunk_id, vector in zip(ids, vectors):  # noqa: B905
-            vals_list.append(
-                {
-                    "chunk_id": chunk_id,
-                    "embedding_model_id": embedding_model_id,
-                    "embedding": vector,
-                }
+        by_hash = {}
+        chunks = self.env["llm.knowledge.chunk"].browse(ids)
+        for chunk, vector in zip(chunks, vectors):  # noqa: B905 — lengths checked above
+            by_hash[content_hash(chunk.content)] = vector
+        # Upsert (judge 2026-12-02): two embedding runs that meet the same new
+        # text would both INSERT; the second hit the unique key and rolled back
+        # its whole batch. ON CONFLICT replaces the vector instead.
+        self.env["llm.knowledge.chunk.embedding"].flush_model()
+        register_vector(self.env.cr._cnx)
+        for text_hash, vector in by_hash.items():
+            self.env.cr.execute(
+                """
+                INSERT INTO llm_knowledge_chunk_embedding
+                       (content_hash, embedding_model_id, embedding,
+                        create_uid, create_date, write_uid, write_date)
+                VALUES (%s, %s, %s::vector, %s, now() at time zone 'UTC',
+                        %s, now() at time zone 'UTC')
+                ON CONFLICT (content_hash, embedding_model_id)
+                DO UPDATE SET embedding = EXCLUDED.embedding,
+                              write_uid = EXCLUDED.write_uid,
+                              write_date = EXCLUDED.write_date
+                """,
+                (
+                    text_hash,
+                    embedding_model_id,
+                    Vector._to_db(vector),
+                    self.env.uid,
+                    self.env.uid,
+                ),
             )
-
-        # Batch create all embeddings in a single operation
-        if vals_list:
-            self.env["llm.knowledge.chunk.embedding"].create(vals_list)
-
-        # Make sure the index exists
+        self.env["llm.knowledge.chunk.embedding"].invalidate_model()
         self._create_vector_index(embedding_model_id)
+        return True
+
+    def pgvector_known_content_hashes(self, collection_id, hashes):
+        """The subset of ``hashes`` that already has a vector for the
+        collection's embedding model (KOENIG fork, C2) — the embedding run
+        sends only the others to the model."""
+        self.ensure_one()
+        collection = self.env["llm.knowledge.collection"].browse(collection_id)
+        if not hashes or not collection.exists() or not collection.embedding_model_id:
+            return set()
+        self.env["llm.knowledge.chunk.embedding"].flush_model()
+        self.env.cr.execute(
+            """
+            SELECT content_hash FROM llm_knowledge_chunk_embedding
+             WHERE embedding_model_id = %s AND content_hash = ANY(%s)
+               AND embedding IS NOT NULL
+            """,
+            (collection.embedding_model_id.id, list(hashes)),
+        )
+        return {row[0] for row in self.env.cr.fetchall()}
 
     def pgvector_delete_vectors(self, collection_id, ids, **kwargs):
-        """Delete vectors (embeddings) for specified chunk IDs"""
+        """Remove the vectors of chunks ``ids`` leaving the collection
+        (KOENIG fork, C2): a vector goes only when no other chunk — and no
+        other collection with the same embedding model — still uses its text.
+        Same contract as before (a chunk's vector survived while another
+        collection of its model held it), extended to texts shared by chunks."""
         self.ensure_one()
-
         if ids is None:
             return False
-
-        # Get the collection to determine the embedding model
         collection = self.env["llm.knowledge.collection"].browse(collection_id)
         if not collection.exists() or not collection.embedding_model_id:
             return False
-
-        embedding_model_id = collection.embedding_model_id.id
-        chunks = self.env["llm.knowledge.chunk"].browse(ids)
-
-        # Get all chunks that don't belong to any other collection with the same embedding model
-        chunks_to_delete = []
-        for chunk in chunks:
-            # Find if this chunk belongs to other collections with the same embedding model
-            other_collections = chunk.collection_ids - collection
-            if not any(
-                c.embedding_model_id.id == embedding_model_id for c in other_collections
-            ):
-                chunks_to_delete.append(chunk.id)
-
-        # Delete embeddings in a batch if there are any to delete
-        if chunks_to_delete:
-            self.env["llm.knowledge.chunk.embedding"].search(
-                [
-                    ("chunk_id", "in", chunks_to_delete),
-                    ("embedding_model_id", "=", embedding_model_id),
-                ]
-            ).unlink()
-
+        chunks = self.env["llm.knowledge.chunk"].browse(ids).exists()
+        hashes = {content_hash(chunk.content) for chunk in chunks}
+        if hashes:
+            self._pgvector_gc_vectors(
+                collection.embedding_model_id.id,
+                hashes=list(hashes),
+                leaving_collection_id=collection_id,
+                leaving_chunk_ids=chunks.ids,
+            )
         return True
+
+    def _pgvector_gc_vectors(
+        self,
+        embedding_model_id=None,
+        hashes=None,
+        leaving_collection_id=None,
+        leaving_chunk_ids=None,
+    ):
+        """Delete vectors no chunk uses any more (KOENIG fork, C2).
+
+        A vector of model M and text T is in use while a chunk with text T
+        belongs to a resource of a collection whose embedding model is M.
+        ``leaving_collection_id`` ignores that collection's memberships — all
+        of them, or only those of ``leaving_chunk_ids`` — because the caller is
+        removing them. Chunks leave by database cascades too (resource →
+        chunk), which no Python hook sees; the daily cron
+        (``_cron_gc_orphan_vectors``) runs this without filters. Returns the
+        number of deleted vectors."""
+        conditions = [SQL("TRUE")]
+        if embedding_model_id:
+            conditions.append(SQL("e.embedding_model_id = %s", embedding_model_id))
+        if hashes is not None:
+            conditions.append(SQL("e.content_hash = ANY(%s)", list(hashes)))
+        leaving = SQL("FALSE")
+        if leaving_collection_id and leaving_chunk_ids is not None:
+            leaving = SQL(
+                "(rel.collection_id = %s AND c.id = ANY(%s))",
+                leaving_collection_id,
+                list(leaving_chunk_ids),
+            )
+        elif leaving_collection_id:
+            leaving = SQL("rel.collection_id = %s", leaving_collection_id)
+        for name in ("llm.knowledge.chunk", "llm.knowledge.chunk.embedding"):
+            self.env[name].flush_model()
+        self.env.cr.execute(
+            SQL(
+                """
+                DELETE FROM llm_knowledge_chunk_embedding e
+                 WHERE %s
+                   AND NOT EXISTS (
+                       SELECT 1
+                         FROM llm_knowledge_chunk c
+                         JOIN llm_knowledge_resource_collection_rel rel
+                           ON rel.resource_id = c.resource_id
+                         JOIN llm_knowledge_collection k
+                           ON k.id = rel.collection_id
+                          AND k.embedding_model_id = e.embedding_model_id
+                        WHERE md5(c.content) = e.content_hash
+                          AND NOT %s
+                   )
+                """,
+                SQL(" AND ").join(conditions),
+                leaving,
+            )
+        )
+        deleted = self.env.cr.rowcount
+        if deleted:
+            self.env["llm.knowledge.chunk.embedding"].invalidate_model()
+        return deleted
+
+    @api.model
+    def _cron_gc_orphan_vectors(self):
+        """Daily: remove the vectors whose text no chunk of a collection with
+        their embedding model carries any more (KOENIG fork, C2)."""
+        deleted = reset = 0
+        for store in self.search([("service", "=", "pgvector")], limit=1):
+            deleted = store._pgvector_gc_vectors()
+            reset = store._pgvector_reset_resources_missing_vectors()
+        _logger.info(
+            "pgvector: removed %s orphan vectors; %s ready resources missing a vector reset to chunked",
+            deleted,
+            reset,
+        )
+        return deleted
+
+    def _pgvector_reset_resources_missing_vectors(self):
+        """Self-healing (judge 2026-12-02): a ``ready`` resource with a chunk
+        whose text has no vector for its collection's model goes back to
+        ``chunked`` so the next embedding run embeds it. It happens when the
+        orphan collector removes a vector in the same moment an embedding run
+        skips that text as known (the run's new chunk is not yet visible to the
+        collector's snapshot). Skipped chunks (``embedding_skip_reason``) do not
+        count. Returns the number of reset resources."""
+        for name in (
+            "llm.knowledge.chunk",
+            "llm.knowledge.chunk.embedding",
+            "llm.resource",
+        ):
+            self.env[name].flush_model()
+        self.env.cr.execute(
+            """
+            SELECT DISTINCT r.id
+              FROM llm_resource r
+              JOIN llm_knowledge_resource_collection_rel rel ON rel.resource_id = r.id
+              JOIN llm_knowledge_collection k
+                ON k.id = rel.collection_id AND k.embedding_model_id IS NOT NULL
+              JOIN llm_knowledge_chunk c ON c.resource_id = r.id
+             WHERE r.state = 'ready'
+               AND c.embedding_skip_reason IS NULL
+               AND NOT EXISTS (
+                   SELECT 1 FROM llm_knowledge_chunk_embedding e
+                    WHERE e.content_hash = md5(c.content)
+                      AND e.embedding_model_id = k.embedding_model_id
+               )
+            """
+        )
+        ids = [row[0] for row in self.env.cr.fetchall()]
+        if ids:
+            self.env["llm.resource"].browse(ids).write({"state": "chunked"})
+        return len(ids)
 
     def pgvector_search_vectors(
         self,
@@ -218,33 +349,31 @@ class LLMStorePgVector(models.Model):
         query_operator="<=>",
         min_similarity=0.5,
     ):
-        """
-        Search for similar vectors in the collection
+        """Search the collection for the nearest DISTINCT texts.
 
-        Returns:
-            list of dicts with 'id', 'score', and 'metadata'
+        Returns a list of dicts with ``id`` (the smallest chunk id carrying
+        the text inside the collection), ``score`` and ``metadata``
+        (``content_hash``). KOENIG fork (C2): one row per distinct text — a
+        passage shared by hundreds of records no longer fills the candidate
+        list with copies; callers expand a hit to every chunk of its text
+        (``content_hash``) for their own per-record access check.
+
+        Small collections (``chunk_count`` ≤ ``EXACT_SEARCH_MAX_CHUNKS``) are
+        ranked exactly from their own chunks; large ones by the ANN index with
+        an exact re-rank (``_pgvector_search_ann``).
         """
         self.ensure_one()
-
         collection = self.env["llm.knowledge.collection"].browse(collection_id)
         if not collection.exists() or not collection.embedding_model_id:
             return []
-
         embedding_model_id = collection.embedding_model_id.id
-
-        # Format the query vector using pgvector's Vector class
         register_vector(self.env.cr._cnx)
         vector_str = Vector._to_db(query_vector)
-
-        # Match the index's type: for >2000-dim embeddings the ANN index is built
-        # on the `halfvec` cast (see _create_vector_index), so the query must cast
-        # both sides to halfvec for the index to be used. The distance is still
-        # correct (half precision); the stored column remains full-precision.
-        # Beyond the 4000-dim halfvec index cap, use the two-stage
-        # subvector-ANN + exact-rerank search instead.
         dims = len(query_vector) if query_vector is not None else 0
-        if dims > 4000:
-            return self._pgvector_search_subvector_rerank(
+        for name in ("llm.knowledge.chunk", "llm.knowledge.chunk.embedding"):
+            self.env[name].flush_model()
+        if collection.chunk_count <= EXACT_SEARCH_MAX_CHUNKS:
+            rows = self._pgvector_search_exact(
                 collection_id,
                 embedding_model_id,
                 vector_str,
@@ -254,61 +383,23 @@ class LLMStorePgVector(models.Model):
                 query_operator=query_operator,
                 min_similarity=min_similarity,
             )
-        if dims > 2000:
-            vec_type = f"halfvec({dims})"
-            emb_expr = f"e.embedding::halfvec({dims})"
         else:
-            vec_type = "vector"
-            emb_expr = "e.embedding"
-
-        # Build the query with proper index hints
-        index_name = self._get_index_name(
-            "llm_knowledge_chunk_embedding", embedding_model_id
-        )
-        index_hint = f"/*+ IndexScan(llm_knowledge_chunk_embedding {index_name}) */"
-
-        # Execute the query to find similar vectors
-        # Join to llm_knowledge_chunk_embedding instead of directly using chunks
-        query = f"""
-            WITH query_vector AS (
-                SELECT '{vector_str}'::{vec_type} AS vec
+            rows = self._pgvector_search_ann(
+                collection_id,
+                embedding_model_id,
+                vector_str,
+                dims,
+                limit=limit,
+                offset=offset,
+                query_operator=query_operator,
+                min_similarity=min_similarity,
             )
-            SELECT {index_hint} e.chunk_id, 1 - ({emb_expr} {query_operator} query_vector.vec) as score
-            FROM llm_knowledge_chunk_embedding e
-            JOIN llm_knowledge_chunk c ON e.chunk_id = c.id
-            JOIN llm_knowledge_resource_collection_rel rel ON c.resource_id = rel.resource_id
-            CROSS JOIN query_vector
-            WHERE rel.collection_id = %s
-            AND e.embedding_model_id = %s
-            AND e.embedding IS NOT NULL
-            AND (1 - ({emb_expr} {query_operator} query_vector.vec)) >= %s
-            ORDER BY score DESC
-            LIMIT %s
-            OFFSET %s
-        """
+        return [
+            {"id": chunk_id, "score": score, "metadata": {"content_hash": text_hash}}
+            for chunk_id, text_hash, score in rows
+        ]
 
-        self.env.cr.execute(
-            query, (collection_id, embedding_model_id, min_similarity, limit, offset)
-        )
-        results = self.env.cr.fetchall()
-
-        # Format results with chunk IDs as the main identifiers
-        formatted_results = []
-        chunk_ids = []
-
-        for chunk_id, score in results:
-            chunk_ids.append(chunk_id)
-            formatted_results.append(
-                {
-                    "id": chunk_id,
-                    "score": score,
-                    "metadata": {},  # We don't store additional metadata currently
-                }
-            )
-
-        return formatted_results
-
-    def _pgvector_search_subvector_rerank(
+    def _pgvector_search_exact(
         self,
         collection_id,
         embedding_model_id,
@@ -319,64 +410,118 @@ class LLMStorePgVector(models.Model):
         query_operator="<=>",
         min_similarity=0.5,
     ):
-        """Two-stage search for embeddings beyond the 4000-dim halfvec cap.
-
-        Stage 1 (ANN): order by distance on the leading SUBVECTOR_INDEX_DIMS
-        dimensions (halfvec) — matches the expression index built by
-        _create_vector_index — oversampling SUBVECTOR_OVERSAMPLE× the
-        requested window.
-        Stage 2 (exact): re-rank the candidates on the FULL-precision,
-        full-dimension stored vector; min_similarity applies to the exact
-        score, so result quality equals exact scan for any candidate set
-        that contains the true top-k.
-
-        Cosine distance is scale-invariant, so the truncated stage needs no
-        re-normalization.
-
-        KOENIG fork (perf ticket 2026-11-12): stage 1 used to take its query
-        operand from a CTE and join the chunk table, so the planner could
-        never use the HNSW index — intranettest attachments (372,162
-        embeddings) took 94.7-117 s per search (EXPLAIN ANALYZE). Stage 1 now
-        orders by a literal operand, filters the collection through the
-        embedding's stored ``resource_id`` (no chunk join) and runs an
-        iterative HNSW scan (``relaxed_order``; stage 2 re-sorts exactly) with
-        ``ef_search`` = the candidate count. Measured: attachments 0.26-0.74 s
-        cold / 13-22 ms warm; small collections keep an exact plan (wiki
-        1.5 s -> 0.13 s, chatter 10.4 s -> 0.35 s); top-40 equal to the exact
-        search by score (id differences only among identical-score duplicate
-        chunks). The session's hnsw settings are restored afterwards.
-        """
-        sub = SUBVECTOR_INDEX_DIMS
-        ann_limit = max((limit + offset) * SUBVECTOR_OVERSAMPLE, 40)
-        query_sub = (
-            f"subvector('{vector_str}'::vector({dims}), 1, {sub})::halfvec({sub})"
+        """Exact ranking of the collection's distinct texts (no ANN index): the
+        texts come from the collection's chunks, their vectors by the unique
+        (text, model) key. Rows ``(chunk_id, content_hash, score)``."""
+        query_vec = f"'{vector_str}'::vector({dims})"
+        self.env.cr.execute(
+            f"""
+            WITH texts AS MATERIALIZED (
+                SELECT md5(c.content) AS content_hash, min(c.id) AS chunk_id
+                  FROM llm_knowledge_chunk c
+                  JOIN llm_knowledge_resource_collection_rel rel
+                    ON rel.resource_id = c.resource_id
+                 WHERE rel.collection_id = %s
+                 GROUP BY 1
+            )
+            SELECT t.chunk_id, t.content_hash,
+                   1 - (e.embedding {query_operator} {query_vec}) AS score
+              FROM texts t
+              JOIN llm_knowledge_chunk_embedding e
+                ON e.content_hash = t.content_hash AND e.embedding_model_id = %s
+             WHERE e.embedding IS NOT NULL
+               AND 1 - (e.embedding {query_operator} {query_vec}) >= %s
+             ORDER BY score DESC, t.chunk_id
+             LIMIT %s OFFSET %s
+            """,
+            (collection_id, embedding_model_id, min_similarity, limit, offset),
         )
+        return self.env.cr.fetchall()
+
+    def _pgvector_search_ann(
+        self,
+        collection_id,
+        embedding_model_id,
+        vector_str,
+        dims,
+        limit=10,
+        offset=0,
+        query_operator="<=>",
+        min_similarity=0.5,
+    ):
+        """Two-stage search of a large collection: ANN candidates, exact rerank.
+
+        Stage 1 orders the model's vectors by the index expression of
+        ``_create_vector_index`` — the leading ``SUBVECTOR_INDEX_DIMS``
+        dimensions (> 4000 dims), the ``halfvec`` cast (2001-4000) or the
+        vector — oversampling ``SUBVECTOR_OVERSAMPLE``×, keeping texts some
+        chunk of the collection carries (semi-join on the chunk text index).
+        Stage 2 re-ranks exactly on the full-precision vector; ``min_similarity``
+        applies to the exact score.
+
+        Index use (perf ticket 2026-11-12): the ORDER BY operand is a literal
+        and the candidate stage reads no chunk table scan, so the planner can
+        serve it from the HNSW index with an iterative scan (``relaxed_order``;
+        stage 2 re-sorts). ``hnsw.ef_search`` = the candidate count, capped at
+        pgvector's maximum ``HNSW_EF_SEARCH_MAX`` (KOENIG fork, C2: 4× of more
+        than 250 candidates failed the whole search with "outside the valid
+        range"). The session's settings are restored afterwards."""
+        ann_limit = max((limit + offset) * SUBVECTOR_OVERSAMPLE, 40)
+        query_vec = f"'{vector_str}'::vector({dims})"
+        if dims > 4000:
+            sub = SUBVECTOR_INDEX_DIMS
+            order_expr = (
+                f"subvector(e.embedding, 1, {sub})::halfvec({sub}) {query_operator} "
+                f"subvector({query_vec}, 1, {sub})::halfvec({sub})"
+            )
+        elif dims > 2000:
+            order_expr = (
+                f"e.embedding::halfvec({dims}) {query_operator} "
+                f"{query_vec}::halfvec({dims})"
+            )
+        else:
+            order_expr = f"e.embedding::vector({dims}) {query_operator} {query_vec}"
+        in_collection = """
+            FROM llm_knowledge_chunk c
+            JOIN llm_knowledge_resource_collection_rel rel
+              ON rel.resource_id = c.resource_id AND rel.collection_id = %(collection)s
+        """
         query = f"""
             WITH candidates AS MATERIALIZED (
-                SELECT e.chunk_id, e.embedding
-                FROM llm_knowledge_chunk_embedding e
-                WHERE e.embedding_model_id = %s
-                AND e.embedding IS NOT NULL
-                AND e.resource_id IN (
-                    SELECT rel.resource_id
-                    FROM llm_knowledge_resource_collection_rel rel
-                    WHERE rel.collection_id = %s
-                )
-                ORDER BY subvector(e.embedding, 1, {sub})::halfvec({sub})
-                         {query_operator} {query_sub}
-                LIMIT %s
+                SELECT e.content_hash, e.embedding
+                  FROM llm_knowledge_chunk_embedding e
+                 WHERE e.embedding_model_id = %(model)s
+                   AND e.embedding IS NOT NULL
+                   AND EXISTS (SELECT 1 {in_collection}
+                                WHERE md5(c.content) = e.content_hash)
+                 ORDER BY {order_expr}
+                 LIMIT %(ann_limit)s
+            ),
+            scored AS (
+                SELECT cand.content_hash,
+                       1 - (cand.embedding {query_operator} {query_vec}) AS score
+                  FROM candidates cand
+                 WHERE 1 - (cand.embedding {query_operator} {query_vec}) >= %(min_similarity)s
+                 ORDER BY score DESC
+                 LIMIT %(limit)s OFFSET %(offset)s
             )
-            SELECT cand.chunk_id,
-                   1 - (cand.embedding {query_operator} '{vector_str}'::vector({dims})) AS score
-            FROM candidates cand
-            WHERE (1 - (cand.embedding {query_operator} '{vector_str}'::vector({dims}))) >= %s
-            ORDER BY score DESC
-            LIMIT %s
-            OFFSET %s
+            SELECT (SELECT min(c.id) {in_collection}
+                     WHERE md5(c.content) = s.content_hash) AS chunk_id,
+                   s.content_hash, s.score
+              FROM scored s
+             ORDER BY s.score DESC, chunk_id
         """
+        params = {
+            "model": embedding_model_id,
+            "collection": collection_id,
+            "ann_limit": ann_limit,
+            "min_similarity": min_similarity,
+            "limit": limit,
+            "offset": offset,
+        }
         cr = self.env.cr
         settings = {
-            "hnsw.ef_search": str(max(ann_limit, 40)),
+            "hnsw.ef_search": str(min(ann_limit, HNSW_EF_SEARCH_MAX)),
             "hnsw.iterative_scan": "relaxed_order",
         }
         # pgvector defaults, used when the session never set the parameter
@@ -391,26 +536,14 @@ class LLMStorePgVector(models.Model):
         with cr.savepoint(flush=False):
             for name, value in settings.items():
                 cr.execute("SELECT set_config(%s, %s, true)", (name, value))
-            cr.execute(
-                query,
-                (
-                    embedding_model_id,
-                    collection_id,
-                    ann_limit,
-                    min_similarity,
-                    limit,
-                    offset,
-                ),
-            )
+            cr.execute(query, params)
             rows = cr.fetchall()
             for name in settings:
                 cr.execute(
                     "SELECT set_config(%s, %s, true)",
                     (name, previous[name] or defaults[name]),
                 )
-        return [
-            {"id": chunk_id, "score": score, "metadata": {}} for chunk_id, score in rows
-        ]
+        return rows
 
     # -------------------------------------------------------------------------
     # Vector Index Management

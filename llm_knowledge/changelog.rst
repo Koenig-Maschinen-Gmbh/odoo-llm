@@ -1,3 +1,16 @@
+18.0.1.5.14 (2026-12-02)
+------------------------
+
+* [IMP] **Embedding run sends each text once** (KOENIG, rag-copy-dedup C2).
+  ``_embed_chunk_batch`` asks the store which texts already have a vector
+  (hook ``<service>_known_content_hashes``) and sends only the others, each
+  once; chunks whose text has a vector count as embedded. New helper
+  ``content_hash`` (md5 hex, equal to PostgreSQL ``md5(content)``).
+* [IMP] ``_vector_search_aggregate``: a store that returns one hit per
+  distinct text (``metadata.content_hash``) is expanded back to every chunk of
+  the collection with that text, so existing callers get the same result as
+  before; context ``llm_vector_distinct_texts`` returns the distinct hits.
+
 18.0.1.5.13 (2026-12-01)
 ------------------------
 

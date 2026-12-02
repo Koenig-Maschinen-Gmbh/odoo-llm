@@ -10,6 +10,7 @@ from odoo.tools.safe_eval import datetime as safe_datetime
 from odoo.tools.safe_eval import safe_eval
 from odoo.tools.safe_eval import time as safe_time
 
+from .llm_knowledge_chunk import content_hash
 from .llm_resource_chunker import (
     DEFAULT_CHUNK_OVERLAP,
     DEFAULT_CHUNK_SIZE,
@@ -894,11 +895,30 @@ class LLMKnowledgeCollection(models.Model):
         store insert (pgvector writes on this cursor) rolls back only this
         batch — without it the error message and every later batch failed with
         InFailedSqlTransaction. Raises what the model or the store raised.
+
+        KOENIG fork (rag-copy-dedup C2): when the store keys vectors by text
+        (``_known_content_hashes`` is not None), only texts without a vector
+        are sent, each once — a chunk whose text already has a vector counts
+        as embedded. intranettest attachments: 6.17 M chunks, 1.05 M distinct
+        texts.
         """
         self.ensure_one()
+        known = self._known_content_hashes(chunks)
+        to_send = chunks
+        if known is not None:
+            to_send = self.env["llm.knowledge.chunk"]
+            sent = set(known)
+            for chunk in chunks:
+                text_hash = content_hash(chunk.content)
+                if text_hash in sent:
+                    continue
+                sent.add(text_hash)
+                to_send |= chunk
+            if not to_send:
+                return
         texts = []
         metadata_list = []
-        for chunk in chunks:
+        for chunk in to_send:
             texts.append(chunk.content)
             metadata = {
                 "resource_id": chunk.resource_id.id,
@@ -913,8 +933,20 @@ class LLMKnowledgeCollection(models.Model):
         with self.env.cr.savepoint():
             embeddings = self.embedding_model_id.embedding(texts)
             self.insert_vectors(
-                vectors=embeddings, metadata=metadata_list, ids=chunks.ids
+                vectors=embeddings, metadata=metadata_list, ids=to_send.ids
             )
+
+    def _known_content_hashes(self, chunks):
+        """Text keys of ``chunks`` that already have a vector in this
+        collection's store for its embedding model, or ``None`` when the store
+        does not key vectors by text (KOENIG fork, C2). Hook of the store
+        service: ``<service>_known_content_hashes(collection_id, hashes)``."""
+        self.ensure_one()
+        store = self.store_id
+        method = store and getattr(store, f"{store.service}_known_content_hashes", None)
+        if not method:
+            return None
+        return method(self.id, {content_hash(chunk.content) for chunk in chunks})
 
     def _embedding_max_input_tokens(self):
         """Input limit in tokens of this collection's embedding model (KOENIG
