@@ -6,6 +6,8 @@
   deadline rule the lower value wins). Used by ``koenig_ai_core``'s provider
   failover: a primary model with a failover target runs with 0 SDK retries —
   the failover is the retry. Test ``tests/test_max_retries_context.py``.
+  A boolean or non-numeric value is ignored with a warning; a test asserts
+  that the client the dispatcher builds carries the lowered retries.
 
 18.0.1.11.1 (2026-11-13)
 ~~~~~~~~~~~~~~~~~~~~~~~~
