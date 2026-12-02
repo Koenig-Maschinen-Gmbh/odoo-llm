@@ -29,6 +29,11 @@ SUBVECTOR_OVERSAMPLE = 4
 # pgvector's maximum ``hnsw.ef_search`` (KOENIG fork, C2): a larger value fails
 # the query with "... is outside the valid range for parameter hnsw.ef_search".
 HNSW_EF_SEARCH_MAX = 1000
+#: ef_search of the ANN candidate stage. The iterative scan (relaxed_order)
+#: returns more candidates than ef_search when the LIMIT asks for them, so a
+#: small list keeps latency low; measured on intranettest 2026-12-02 (recall
+#: of the reranked top 32 against an exact scan: see llm_pgvector changelog).
+HNSW_EF_SEARCH_ANN = 200
 
 # Collections up to this many chunks are ranked exactly from their own chunks
 # (KOENIG fork, C2) instead of through the ANN index of the whole embedding
@@ -321,7 +326,11 @@ class LLMStorePgVector(models.Model):
         do not count. Writes in batches without chatter tracking. Returns the
         number of reset resources."""
         self.ensure_one()
-        for name in ("llm.knowledge.chunk", "llm.knowledge.chunk.embedding", "llm.resource"):
+        for name in (
+            "llm.knowledge.chunk",
+            "llm.knowledge.chunk.embedding",
+            "llm.resource",
+        ):
             self.env[name].flush_model()
         self.env.cr.execute(
             """
@@ -350,7 +359,10 @@ class LLMStorePgVector(models.Model):
         for batch in split_every(self.RESET_BATCH, ids):
             Resource.browse(batch).write({"state": "chunked"})
         if ids:
-            _logger.warning("pgvector: %s ready resources had chunks without a vector; reset to chunked", len(ids))
+            _logger.warning(
+                "pgvector: %s ready resources had chunks without a vector; reset to chunked",
+                len(ids),
+            )
         return len(ids)
 
     def pgvector_search_vectors(
@@ -461,6 +473,33 @@ class LLMStorePgVector(models.Model):
         )
         return self.env.cr.fetchall()
 
+    def _pgvector_ann_settings(self, ann_limit):
+        """Session settings of the ANN candidate stage (set LOCAL inside a
+        savepoint by ``_pgvector_search_ann`` and restored afterwards).
+
+        The sort is turned off for HNSW stores only: an IVFFlat index scans
+        ``ivfflat.probes`` lists and can return fewer rows than asked (or
+        none when it was built on an empty table), so IVFFlat stores keep the
+        planner's choice."""
+        self.ensure_one()
+        settings = {
+            "hnsw.ef_search": str(min(ann_limit, HNSW_EF_SEARCH_ANN)),
+            "hnsw.iterative_scan": "relaxed_order",
+            # Only the HNSW index yields the candidate order; a sequential or
+            # btree scan needs a Sort. Without this the planner switched to a
+            # parallel scan + sort of every vector of the model once its HNSW
+            # cost (it grows with ef_search and the LIMIT) passed the sort
+            # (intranettest 2026-12-02: 776k vectors, ~20 s instead of 0.1 s
+            # from LIMIT 640). pgvector README "Troubleshooting" forces the
+            # index the same way (enable_seqscan); enable_sort also rules out
+            # the btree on embedding_model_id. Stage 2 and the final ORDER BY
+            # sort at most ann_limit rows and still sort.
+            "enable_sort": "off",
+        }
+        if self.pgvector_index_method != "hnsw":
+            settings["enable_sort"] = "on"
+        return settings
+
     def _pgvector_search_ann(
         self,
         collection_id,
@@ -486,7 +525,8 @@ class LLMStorePgVector(models.Model):
         and the candidate stage reads no chunk table scan, so the planner can
         serve it from the HNSW index with an iterative scan (``relaxed_order``;
         stage 2 re-sorts). ``hnsw.ef_search`` = the candidate count, capped at
-        pgvector's maximum ``HNSW_EF_SEARCH_MAX`` (KOENIG fork, C2: 4× of more
+        ``HNSW_EF_SEARCH_ANN`` (below pgvector's maximum ``HNSW_EF_SEARCH_MAX``;
+        KOENIG fork, C2: 4× of more
         than 250 candidates failed the whole search with "outside the valid
         range"). The session's settings are restored afterwards."""
         ann_limit = max((limit + offset) * SUBVECTOR_OVERSAMPLE, 40)
@@ -543,15 +583,17 @@ class LLMStorePgVector(models.Model):
             "offset": offset,
         }
         cr = self.env.cr
-        settings = {
-            "hnsw.ef_search": str(min(ann_limit, HNSW_EF_SEARCH_MAX)),
-            "hnsw.iterative_scan": "relaxed_order",
+        settings = self._pgvector_ann_settings(ann_limit)
+        # defaults, used when the session never set the parameter
+        defaults = {
+            "hnsw.ef_search": "40",
+            "hnsw.iterative_scan": "off",
+            "enable_sort": "on",
         }
-        # pgvector defaults, used when the session never set the parameter
-        defaults = {"hnsw.ef_search": "40", "hnsw.iterative_scan": "off"}
         cr.execute(
             "SELECT current_setting('hnsw.ef_search', true), "
-            "current_setting('hnsw.iterative_scan', true)"
+            "current_setting('hnsw.iterative_scan', true), "
+            "current_setting('enable_sort', true)"
         )
         previous = dict(zip(settings, cr.fetchone()))  # noqa: B905
         # On an error the savepoint rollback also reverts the local settings;

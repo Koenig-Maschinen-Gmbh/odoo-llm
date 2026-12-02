@@ -1,3 +1,23 @@
+18.0.1.5.1 (2026-12-02)
+-----------------------
+
+* [KOENIG][FIX] **ANN search always reads the HNSW index** (found right after
+  the 18.0.1.5.0 deploy on intranettest). The planner switched the candidate
+  stage to a parallel scan + sort of every vector of the model once the HNSW
+  cost passed the sort: with ``hnsw.ef_search`` = the candidate count from
+  LIMIT 640 (attachment tool ``top_k`` >= 20), about 20 s instead of 0.1 s on
+  776,282 vectors (EXPLAIN on intranettest; with ef_search 200 the switch came
+  at LIMIT 1000). HNSW stores now search with ``enable_sort = off`` (only the
+  index yields the order; pgvector README "Troubleshooting" forces the index
+  the same way) and ``hnsw.ef_search`` = min(candidates, 200); the iterative
+  scan delivers the rest. Measured: LIMIT 800 98 ms, LIMIT 4000 458 ms.
+  Recall of the reranked top 32 against an exact scan, 5 stored vectors as
+  queries: 32/32 at ef_search 40, 200 and 1000 (stored vectors are easy
+  queries; real queries are checked by the search probe). IVFFlat stores keep
+  the planner's choice (a forced IVFFlat scan can return fewer rows). New
+  helper ``_pgvector_ann_settings``; tests assert the plan under the search's
+  own settings.
+
 18.0.1.5.0 (2026-12-02)
 -----------------------
 

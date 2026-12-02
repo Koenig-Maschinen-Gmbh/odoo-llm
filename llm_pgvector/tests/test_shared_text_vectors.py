@@ -458,3 +458,64 @@ class TestSharedTextVectors(TransactionCase):
             " WHERE n.nspname = 'c2mig' AND c.conname = 'llm_knowledge_chunk_embedding_unique_text_embedding_model'"
         )
         self.assertEqual(cr.fetchone()[0], "UNIQUE (content_hash, embedding_model_id)")
+
+    # -- post-deploy fix (2026-12-02): forced HNSW order ---------------------
+
+    def test_ann_settings_force_the_hnsw_order_with_a_small_ef_search(self):
+        """HNSW store: ef_search stays at ``HNSW_EF_SEARCH_ANN`` for large
+        candidate counts (the iterative scan delivers the rest) and sorting is
+        off, so only the HNSW index can produce the candidate order. An IVFFlat
+        store keeps the planner's choice (its scan can return fewer rows)."""
+        settings = self.store._pgvector_ann_settings(4000)
+        self.assertEqual(
+            settings["hnsw.ef_search"], str(llm_store_pgvector.HNSW_EF_SEARCH_ANN)
+        )
+        self.assertEqual(settings["hnsw.iterative_scan"], "relaxed_order")
+        self.assertEqual(settings["enable_sort"], "off")
+        self.assertEqual(self.store._pgvector_ann_settings(40)["hnsw.ef_search"], "40")
+        ivf = self.env["llm.store"].create(
+            {
+                "name": "C2 IVF",
+                "service": "pgvector",
+                "pgvector_index_method": "ivfflat",
+            }
+        )
+        self.assertEqual(ivf._pgvector_ann_settings(4000)["enable_sort"], "on")
+
+    def test_ann_search_uses_the_hnsw_index_under_its_own_settings(self):
+        """The plan of the candidate stage under ONLY the search's own settings
+        reads the HNSW index for a large candidate count (intranettest: the
+        planner chose a parallel scan + sort of all 776k vectors from LIMIT 640
+        before ``enable_sort = off``), and the ANN path still returns the
+        collection's texts."""
+        base, _copies, rest, _stranger = self._seed_search()
+        captured = []
+        real_execute = type(self.env.cr).execute
+
+        def spy(cr, query, params=None, *args, **kwargs):
+            if isinstance(query, str) and "WITH candidates AS MATERIALIZED" in query:
+                captured.append((query, params))
+            return real_execute(cr, query, params, *args, **kwargs)
+
+        with (
+            patch.object(llm_store_pgvector, "EXACT_SEARCH_MAX_CHUNKS", -1),
+            patch.object(type(self.env.cr), "execute", spy),
+        ):
+            rows = self.store.pgvector_search_vectors(
+                self.collection.id, base, limit=200, min_similarity=-1.0
+            )
+        self.assertEqual(len(rows), 1 + len(rest))
+        self.env.cr.execute("SHOW enable_sort")
+        self.assertEqual(self.env.cr.fetchone()[0], "on")
+        (query, params) = captured[0]
+        for name, value in self.store._pgvector_ann_settings(800).items():
+            self.env.cr.execute("SELECT set_config(%s, %s, true)", (name, value))
+        self.env.cr.execute(f"EXPLAIN {query}", params)
+        plan = "\n".join(row[0] for row in self.env.cr.fetchall())
+        index_name = self.store._get_index_name(
+            "llm_knowledge_chunk_embedding", self.model.id
+        )
+        self.assertIn(index_name, plan)
+        self.assertNotIn(
+            "Seq Scan on llm_knowledge_chunk_embedding", plan.replace('"', "")
+        )

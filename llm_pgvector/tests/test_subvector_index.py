@@ -231,3 +231,6 @@ class TestSubvectorIndex(TransactionCase):
             )
         self.env.cr.execute("SHOW hnsw.ef_search")
         self.assertEqual(self.env.cr.fetchone()[0], "77")
+        # the forced index order must not leak into the rest of the transaction
+        self.env.cr.execute("SHOW enable_sort")
+        self.assertEqual(self.env.cr.fetchone()[0], "on")
