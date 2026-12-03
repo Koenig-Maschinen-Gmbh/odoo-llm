@@ -1,3 +1,12 @@
+18.0.1.28.3 (2026-12-03)
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+* [KOENIG][FIX] ``llm.thread.llm_summary_upto_message_id`` gets a partial index
+  (``btree_not_null``, OCB ``mail_message.parent_id`` pattern): with
+  ``ondelete="set null"`` and no index, every deleted ``mail.message`` scanned
+  the whole thread table (König intranettest 2026-12-03: 8,509 scans per minute
+  during a bulk resource cleanup).
+
 18.0.1.28.2 (2026-11-16)
 ~~~~~~~~~~~~~~~~~~~~~~~~
 

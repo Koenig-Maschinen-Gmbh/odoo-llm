@@ -234,6 +234,7 @@ class LLMThread(models.Model):
     )
     llm_summary_upto_message_id = fields.Many2one(
         "mail.message",
+        index="btree_not_null",
         ondelete="set null",
         help="Watermark: messages with id <= this are folded into llm_summary.",
     )
