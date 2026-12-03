@@ -1,3 +1,11 @@
+18.0.1.45.7 (2026-12-03)
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+* [TEST] Test users who own AI chats also get the group the ``llm.thread`` access row
+  names (``access_llm_thread_user``): Internal User here, the AI user group where a bridge
+  such as König's ``koenig_ai_access`` restricts AI chats. The suites stay green on such
+  databases; no assertion changed, no code change.
+
 18.0.1.45.6 (2026-12-01)
 ~~~~~~~~~~~~~~~~~~~~~~~~
 

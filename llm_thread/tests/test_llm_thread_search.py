@@ -27,9 +27,12 @@ class TestLlmThreadSearch(TransactionCase):
             .sudo()
             .create({"name": "m", "provider_id": cls.provider.id, "model_use": "chat"})
         )
-        # Regular users (base.group_user only — NOT llm.manager) so the
-        # owner-only record rule ``llm_thread_rule_personal`` is the active
-        # rule and owner scoping is testable.
+        # Regular users (NOT llm.manager) so the owner-only record rule
+        # ``llm_thread_rule_personal`` is the active rule and owner scoping is
+        # testable. They hold Internal User plus the group llm_thread's access
+        # row names (Internal User again, or the AI user group of a bridge such
+        # as koenig_ai_access that restricts AI chats).
+        chat_groups = cls.env.ref("base.group_user") | cls.env.ref("llm_thread.access_llm_thread_user").group_id
         cls.user_a = (
             cls.env["res.users"]
             .with_context(no_reset_password=True)
@@ -38,7 +41,7 @@ class TestLlmThreadSearch(TransactionCase):
                     "name": "User A",
                     "login": "llm_ux_user_a",
                     "email": "user_a@example.com",
-                    "groups_id": [(6, 0, [cls.env.ref("base.group_user").id])],
+                    "groups_id": [(6, 0, chat_groups.ids)],
                 }
             )
         )
@@ -50,7 +53,7 @@ class TestLlmThreadSearch(TransactionCase):
                     "name": "User B",
                     "login": "llm_ux_user_b",
                     "email": "user_b@example.com",
-                    "groups_id": [(6, 0, [cls.env.ref("base.group_user").id])],
+                    "groups_id": [(6, 0, chat_groups.ids)],
                 }
             )
         )

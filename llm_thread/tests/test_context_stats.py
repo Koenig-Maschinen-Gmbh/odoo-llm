@@ -156,6 +156,9 @@ class TestGetContextStats(TransactionCase):
     def test_foreign_thread_refused(self):
         """9-pass review 2026-12-01 F2: an internal user may not read the stats of another user's
         thread (personal record rule ``llm_thread_rule_personal``); the owner still can."""
+        # Internal User plus the group llm_thread's access row names (Internal User again, or the
+        # AI user group of a bridge such as koenig_ai_access that restricts AI chats)
+        chat_groups = self.env.ref("base.group_user") | self.env.ref("llm_thread.access_llm_thread_user").group_id
         owner, other = (
             self.env["res.users"]
             .with_context(no_reset_password=True)
@@ -164,7 +167,7 @@ class TestGetContextStats(TransactionCase):
                     {
                         "name": f"Context stats {login}",
                         "login": f"ctx_stats_{login}",
-                        "groups_id": [(6, 0, [self.env.ref("base.group_user").id])],
+                        "groups_id": [(6, 0, chat_groups.ids)],
                     }
                     for login in ("owner", "other")
                 ]

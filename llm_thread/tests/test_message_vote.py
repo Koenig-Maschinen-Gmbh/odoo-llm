@@ -35,6 +35,10 @@ class TestLlmMessageVote(TransactionCase):
         )
         cls.owner = new_test_user(cls.env, login="llm_vote_owner", groups="base.group_user")
         cls.other = new_test_user(cls.env, login="llm_vote_other", groups="base.group_user")
+        # Internal User plus the group llm_thread's access row names: Internal User again, or the AI
+        # user group of a bridge such as koenig_ai_access that restricts AI chats — these users chat
+        chat_group = cls.env.ref("llm_thread.access_llm_thread_user").group_id
+        (cls.owner | cls.other).write({"groups_id": [(4, chat_group.id)]})
         cls.thread = (
             cls.env["llm.thread"]
             .sudo()
