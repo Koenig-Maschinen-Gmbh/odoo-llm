@@ -2,6 +2,7 @@ import base64
 import logging
 
 from odoo import _, api, fields, models, tools
+from odoo.tools.sql import column_exists, create_column
 
 _logger = logging.getLogger(__name__)
 
@@ -151,6 +152,25 @@ class MailMessage(models.Model):
         string="JSON Body",
         help="JSON data for tool messages and other structured content",
     )
+
+    def _auto_init(self):
+        """Create ``llm_role`` and ``is_error`` in SQL before the ORM does.
+
+        Installing ``llm`` on a database with existing mail (production: 6.58 M
+        ``mail_message`` rows) would otherwise recompute the stored ``llm_role`` for
+        every message through the ORM and fill ``is_error`` with an UPDATE of every
+        row — the recompute ran out of memory on a production clone (2026-12-03,
+        ``flush_all`` → ``_compute_llm_role`` → MemoryError). Existing messages can
+        never have an LLM role (the LLM subtypes are created by this module), so
+        NULL is their correct value; NULL reads as False for ``is_error``.
+        Pattern: OCB ``hr_expense/models/product_template.py`` ``_auto_init``.
+        """
+        cr = self.env.cr
+        if not column_exists(cr, "mail_message", "llm_role"):
+            create_column(cr, "mail_message", "llm_role", "varchar")
+        if not column_exists(cr, "mail_message", "is_error"):
+            create_column(cr, "mail_message", "is_error", "boolean")
+        return super()._auto_init()
 
     @api.depends("subtype_id")
     def _compute_llm_role(self):

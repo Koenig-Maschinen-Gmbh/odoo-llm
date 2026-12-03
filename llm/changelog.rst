@@ -1,3 +1,15 @@
+18.0.1.10.2 (2026-12-03)
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+* [KOENIG][FIX] Installing ``llm`` on a database with existing mail no longer
+  recomputes ``mail.message.llm_role`` for every message: ``_auto_init``
+  creates the ``llm_role`` and ``is_error`` columns in SQL before the ORM
+  (OCB ``hr_expense`` pattern). Existing messages cannot carry an LLM role
+  (the LLM subtypes are created by this module), so NULL is correct. Origin:
+  the install ran out of memory on a production clone (6.58 M messages,
+  ``flush_all`` → ``_compute_llm_role`` → MemoryError, 2026-12-03); with the
+  fix ``llm`` installs there in about 11 s.
+
 18.0.1.10.1 (2026-11-13)
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
