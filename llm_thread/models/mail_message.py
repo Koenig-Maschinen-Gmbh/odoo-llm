@@ -3,6 +3,7 @@ import logging
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 from odoo.osv import expression
+from odoo.tools.sql import column_exists, create_column
 
 _logger = logging.getLogger(__name__)
 
@@ -15,6 +16,20 @@ class MailMessage(models.Model):
         default=0,
         help="Vote status given by the user. 0: No vote, 1: Upvoted, -1: Downvoted.",
     )
+
+    def _auto_init(self):
+        """Create ``user_vote`` in SQL before the ORM fills its default.
+
+        With ``default=0`` the ORM fills the new column with one UPDATE over every
+        existing ``mail_message`` row — 6.58 M rows on production, over 7 minutes of
+        release downtime on a production clone (2026-12-03). Existing messages have
+        no vote; NULL reads as 0 for an Integer field and nothing filters on the
+        stored value. Pattern: OCB ``hr_expense/models/product_template.py``
+        ``_auto_init``; same fix as ``llm`` 18.0.1.10.2 for ``llm_role``/``is_error``.
+        """
+        if not column_exists(self.env.cr, "mail_message", "user_vote"):
+            create_column(self.env.cr, "mail_message", "user_vote", "int4")
+        return super()._auto_init()
 
     @api.model
     def _message_fetch(

@@ -1,3 +1,13 @@
+18.0.1.45.8 (2026-12-03)
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+* [KOENIG][FIX] Installing ``llm_thread`` on a database with existing mail no
+  longer fills ``mail.message.user_vote`` with one UPDATE over every message:
+  ``_auto_init`` creates the column in SQL first (NULL reads as 0; nothing
+  filters on the stored value). Origin: on a production clone (6.58 M
+  messages, 2026-12-03) that UPDATE was still running after 14 minutes of the
+  release's module step. Same fix as ``llm`` 18.0.1.10.2.
+
 18.0.1.45.7 (2026-12-03)
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
