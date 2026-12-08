@@ -2095,8 +2095,8 @@ msgstr "Validierungsfehler: %s"
 #: model:ir.model.fields,help:llm_assistant.field_llm_thread_mock__llm_summary_upto_message_id
 msgid "Watermark: messages with id <= this are folded into llm_summary."
 msgstr ""
-"Wasserzeichen: Nachrichten mit id <= diesem werden in llm_summary "
-"zusammengefasst."
+"Zusammenfassungsstand: Nachrichten mit id <= diesem Wert sind in llm_summary"
+" zusammengefasst."
 
 #. module: llm_assistant
 #: model:ir.model.fields,field_description:llm_assistant.field_llm_assistant__website_message_ids

@@ -1,3 +1,9 @@
+18.0.1.28.4 (2026-12-08)
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+* [KOENIG][I18N] German: the summary watermark help says "Zusammenfassungsstand"
+  instead of "Wasserzeichen" (König system glossary, decision 2026-12-08).
+
 18.0.1.28.3 (2026-12-03)
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
