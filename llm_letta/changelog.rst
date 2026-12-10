@@ -1,3 +1,9 @@
+18.0.1.0.5 (2026-12-10)
+~~~~~~~~~~~~~~~~~~~~~~~
+
+* [KOENIG][FIX] Passes ``env`` to ``llm_assistant.utils.render_template`` (template
+  errors in the user's language; König translation-frame sweep 2026-12-10).
+
 18.0.1.0.4 (2026-01-09)
 ~~~~~~~~~~~~~~~~~~~~~~~
 

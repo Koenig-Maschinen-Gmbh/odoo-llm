@@ -1,3 +1,14 @@
+18.0.1.28.5 (2026-12-10)
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+* [KOENIG][FIX] ``render_template`` and ``validate_arguments_schema`` translated their
+  errors with a bare ``_()``: the template frame took the language from a prompt
+  argument named ``lang`` (its Jinja variables sit in a local named ``context``),
+  and outside a web request Odoo found no language. Both now take the caller's
+  ``env`` (``render_template(..., *, env)``, ``validate_arguments_schema(env, text)``)
+  and translate with ``env._``. Test ``tests/test_translation_env.py``
+  (König translation-frame sweep 2026-12-10).
+
 18.0.1.28.4 (2026-12-08)
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
