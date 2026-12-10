@@ -145,6 +145,8 @@ class TestThreadSchema(TransactionCase):
                 call_args = mock_render.call_args[0]  # Get positional arguments
                 self.assertEqual(call_args[1]["name"], "Alice")
                 self.assertEqual(call_args[1]["age"], 25)
+                # the error text is translated with the thread's env (König translation-frame sweep 2026-12-10)
+                self.assertIs(mock_render.call_args.kwargs["env"], thread.env)
 
                 # Should return parsed JSON
                 self.assertIsInstance(result, dict)

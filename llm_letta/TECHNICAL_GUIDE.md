@@ -309,7 +309,8 @@ If thread has an assistant with a prompt template:
 if thread.assistant_id and thread.assistant_id.prompt_id:
     system_instruction = render_template(
         template=thread.assistant_id.prompt_id.template,
-        context=thread.get_context()
+        context=thread.get_context(),
+        env=thread.env,
     )
     agent_config["system"] = system_instruction
 ```
