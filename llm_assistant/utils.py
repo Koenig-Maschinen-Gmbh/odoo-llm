@@ -2,18 +2,20 @@ import logging
 
 from jinja2 import Environment, Undefined
 
-from odoo import _
 from odoo.exceptions import ValidationError
 
 _logger = logging.getLogger(__name__)
 
 
-def render_template(template=None, context=None):
+def render_template(template=None, context=None, *, env):
     """
     Replace argument placeholders in content with their values using Jinja2.
 
     Args:
         context (dict): Dictionary of argument values
+        env: Odoo environment whose language the error message uses. Required: ``context`` here is the
+            Jinja variable dict, so a bare ``_()`` read its ``lang`` key (a prompt argument) or found no
+            language outside a request (2026-12-10 translation-frame sweep)
 
     Returns:
         str: Content with placeholders replaced by values
@@ -33,7 +35,7 @@ def render_template(template=None, context=None):
             processed_args[arg_name] = arg_value
 
     # Create Jinja2 environment
-    env = Environment(
+    jinja_env = Environment(
         variable_start_string="{{",
         variable_end_string="}}",
         trim_blocks=True,
@@ -43,11 +45,11 @@ def render_template(template=None, context=None):
 
     # Create and render the template
     try:
-        template = env.from_string(template)
+        template = jinja_env.from_string(template)
         return template.render(**processed_args)
     except Exception as e:
         raise ValidationError(
-            _(
+            env._(
                 "Could not process the prompt template. Check that all placeholder "
                 "variables ({{variable}}) are correctly named and the template syntax is valid.\n\n"
                 "Details: %s"

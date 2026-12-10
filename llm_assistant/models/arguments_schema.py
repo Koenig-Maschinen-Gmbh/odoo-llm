@@ -1,7 +1,5 @@
 import jsonschema
 
-from odoo import _
-
 # Schema for individual argument objects
 ARGUMENT_SCHEMA = {
     "type": "object",
@@ -35,11 +33,13 @@ ARGUMENTS_JSON_SCHEMA = {
 }
 
 
-def validate_arguments_schema(schema_text):
+def validate_arguments_schema(env, schema_text):
     """
     Validate an arguments schema against the ARGUMENTS_JSON_SCHEMA.
 
     Args:
+        env: Odoo environment whose language the error message uses (a module function has no
+            ``self``: a bare ``_()`` found no language outside a request)
         schema_text (str): JSON string to validate
 
     Returns:
@@ -52,10 +52,10 @@ def validate_arguments_schema(schema_text):
         jsonschema.validate(instance=schema, schema=ARGUMENTS_JSON_SCHEMA)
         return True, ""
     except json.JSONDecodeError as e:
-        return False, _("Invalid JSON: %s") % str(e)
+        return False, env._("Invalid JSON: %s") % str(e)
     except jsonschema.exceptions.ValidationError as e:
         path = ".".join(str(p) for p in e.path) if e.path else ""
         message = f"{path}: {e.message}" if path else e.message
-        return False, _("Schema validation error: %s") % message
+        return False, env._("Schema validation error: %s") % message
     except Exception as e:
-        return False, _("Validation error: %s") % str(e)
+        return False, env._("Validation error: %s") % str(e)

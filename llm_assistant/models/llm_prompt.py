@@ -256,7 +256,7 @@ class LLMPrompt(models.Model):
             if not prompt.arguments_json:
                 continue
 
-            is_valid, error = validate_arguments_schema(prompt.arguments_json)
+            is_valid, error = validate_arguments_schema(prompt.env, prompt.arguments_json)
             if not is_valid:
                 raise ValidationError(error)
 
@@ -366,7 +366,7 @@ class LLMPrompt(models.Model):
         self._validate_arguments(arguments)
 
         # Render the template with arguments
-        rendered_content = render_template(template=self.template, context=arguments)
+        rendered_content = render_template(template=self.template, context=arguments, env=self.env)
 
         # Validate the rendered content matches the expected format
         self._validate_rendered_format(rendered_content)

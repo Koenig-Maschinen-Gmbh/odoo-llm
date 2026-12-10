@@ -335,7 +335,7 @@ class LLMPromptTest(models.TransientModel):
 
                 # Use the prompt to render and generate messages (same as production)
                 rendered_template = render_template(
-                    template=self.prompt_id.template, context=context
+                    template=self.prompt_id.template, context=context, env=self.env
                 )
                 messages = self.prompt_id.get_messages(context)
 
@@ -452,7 +452,7 @@ class LLMPromptTest(models.TransientModel):
 
             # Use the prompt to render and generate messages (same as production)
             rendered_template = render_template(
-                template=self.prompt_id.template, context=context
+                template=self.prompt_id.template, context=context, env=self.env
             )
             messages = self.prompt_id.get_messages(context)
 

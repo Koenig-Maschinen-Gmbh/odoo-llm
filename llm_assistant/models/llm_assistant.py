@@ -416,7 +416,7 @@ class LLMAssistant(models.Model):
             if isinstance(value, str) and "{{" in value and "}}" in value:
                 try:
                     evaluated_values[key] = render_template(
-                        template=value, context=context
+                        template=value, context=context, env=self.env
                     )
                 except Exception as e:
                     _logger.warning(
