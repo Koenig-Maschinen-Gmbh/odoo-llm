@@ -140,7 +140,9 @@ class LLMThread(models.Model):
             if thread.assistant_id and thread.assistant_id.prompt_id:
                 context = thread.get_context()
                 system_instruction = render_template(
-                    template=thread.assistant_id.prompt_id.template, context=context, env=thread.env
+                    template=thread.assistant_id.prompt_id.template,
+                    context=context,
+                    env=thread.env,
                 )
 
             modify_params = {
@@ -247,7 +249,9 @@ class LLMThread(models.Model):
         if thread.assistant_id and thread.assistant_id.prompt_id:
             context = thread.get_context()
             system_instruction = render_template(
-                template=thread.assistant_id.prompt_id.template, context=context, env=thread.env
+                template=thread.assistant_id.prompt_id.template,
+                context=context,
+                env=thread.env,
             )
 
         embedding = thread.provider_id.letta_get_embedding_model()

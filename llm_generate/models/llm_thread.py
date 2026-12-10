@@ -114,7 +114,9 @@ class LLMThread(models.Model):
 
         # Render prompt with merged inputs
         try:
-            rendered = render_template(self.prompt_id.template, merged_inputs, env=self.env)
+            rendered = render_template(
+                self.prompt_id.template, merged_inputs, env=self.env
+            )
             return json.loads(rendered)
         except Exception as e:
             _logger.error(f"Error rendering prompt: {e}")
